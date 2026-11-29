@@ -21,3 +21,9 @@ backend/tools/winaudit/logs/*
 # Legacy pre-flatten path
 host/modules/winaudit/logs/*
 !host/modules/winaudit/logs/.gitkeep
+
+# Rapports et journaux d'execution locaux : ne jamais publier
+**/logs/*
+!**/logs/.gitkeep
+*.log
+*.logpath
