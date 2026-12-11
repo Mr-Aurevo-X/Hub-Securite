@@ -1,38 +1,55 @@
-# Privacy Policy / GDPR — PC Command | Security
+# Privacy — PC Command | Security
 
-Publisher: Mr-Aurevo-X · Product: PC Command | Security  
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+This page describes exactly what PC Command | Security (repository `Mr-Aurevo-X/Hub-Securite`) sends over the network, what it stores on your PC, and how to remove it.
 
-## 1. Publisher collection: none
+## Summary
 
-Mr-Aurevo-X does **not** collect personal data on its servers. There is **no** analytics tracker, **no** crash-reporting telemetry, **no** user account, and **no** background data mining operated by the publisher.
+- The publisher (Mr-Aurevo-X) runs **no server** for this app and receives **no data** from it.
+- There is **no telemetry**, no analytics, no crash reporting and no account.
+- Everything runs on your PC. The network is only used for the items listed below.
+- Any connection to the internet reveals at least your **public IP address** to the server that is contacted, plus normal HTTP data (time of the request, User-Agent).
 
-Because the publisher does not gather, process, store, or transmit personal data to any Mr-Aurevo-X server, GDPR rights that assume a publisher-side filing (access / erasure on our servers) do not apply. You may uninstall the software and delete local settings at any time.
+## Network connections
 
-## 2. Architecture: local-first
+### Made automatically
 
-Execution is **local-first** on your machine (Windows; the interface is rendered by Microsoft Edge WebView2). Preferences live in the install folder and/or `%LOCALAPPDATA%\Mr-Aurevo-X`. Tool outputs are stored where you save them.
+| When | Host | What is sent | How to turn it off |
+|------|------|--------------|--------------------|
+| Each time the app starts | `api.github.com` | A request for the latest release of `Mr-Aurevo-X/Hub-Securite`, with a User-Agent that names the app and its version. Nothing is downloaded: if a newer version exists, a banner offers to open the release page in your browser. | About → untick the update check, or set `"checkGithubUpdates": false` in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`. |
 
-Some Mr-Aurevo-X apps use the network for specific features when **you** use them. The table below covers the whole suite: only the features that PC Command | Security actually has apply to it, and its README says which ones.
+### Made only when you start them
 
-## 3. Network exceptions (not publisher telemetry)
+| Feature | What happens on the network |
+|---------|-----------------------------|
+| WinAudit scan | For each **public** IP address your PC is connected to, a reverse DNS (PTR) lookup is sent to the DNS server configured in Windows, to show a host name. That server sees these addresses. Private and local addresses are not looked up. When WinAudit checks the digital signature of programs, Windows itself may contact certificate authorities to check revocation. |
+| RepoRadar → **Fetch** | `git fetch` contacts the remotes configured in that repository (for example GitHub), with your own Git credentials. **Scan** only reads local repositories. |
 
-| Component | Why | With whom |
-|-----------|-----|-----------|
-| Release notice | Compare local version to GitHub Latest (no download) | `api.github.com` |
-| Trad-X | Translation you request | Google Translate via `deep_translator` — **text leaves this PC** |
-| Traffic reputation | Opt-in lookup | URLhaus / AbuseIPDB (plus browser links to VirusTotal / Talos) |
-| NetAdmin / NetMap tests | Diagnostics you start | Hosts **you** type |
-| Local metrics dashboard | Live KPIs on Accueil | `127.0.0.1` only |
-| Discord / crypto tip buttons | Optional contact or donation | Those operators’ sites and privacy policies |
+### Opened in your browser (the app sends nothing itself)
 
-WifiKey shows keys already on the PC; they are not sent to Mr-Aurevo-X. Clipboard / cleanup / uninstall stay on local paths you confirm.
+`github.com` (release page) and `discord.com` (contact). These sites apply their own privacy policies.
 
-## 4. Support links
+### Local only
 
-Opening Discord is a **user-initiated** navigation under Discord’s policy. Crypto tip addresses are copied locally. This is not Mr-Aurevo-X telemetry.
+- FileGuard, CertView and the dashboard read Windows settings, files and certificates on this PC only.
+- The dashboard can read live metrics from a small server bound to `127.0.0.1` (this PC only). It needs a random key created at each start, so other programs and web pages cannot read it.
+- The interface is shown by Microsoft Edge WebView2 in private mode: cookies and site storage are not kept between runs.
 
-## 5. Contact
+## What is stored on your PC
 
-GitHub organization: https://github.com/Mr-Aurevo-X  
-Discord (optional): https://discord.com/users/406891052516114442
+| Location | Content |
+|----------|---------|
+| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Language, accent colour, update check on/off. Shared with other Mr-Aurevo-X apps. |
+| `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` | WinAudit results: the last scan, baselines you save and the reports you export (JSON, HTML, text). They describe your PC (programs, services, startup items, accounts, connections), so keep them private. |
+| `%TEMP%` | Short-lived files used to exchange data with WinAudit, deleted after each call. |
+
+FileGuard's **take ownership** (only when you confirm it) changes the owner and permissions of the folder you choose. It is the only change the app makes to Windows; it writes nothing else outside the folders above.
+
+## How to remove everything
+
+1. Uninstall the app from Windows Settings → Apps (installer version), or delete the folder that contains `Launch-Hub-Securite.exe` (portable version).
+2. Delete `%LOCALAPPDATA%\PCCommand\Hub-Securite\`.
+3. If you use no other Mr-Aurevo-X app, also delete `%LOCALAPPDATA%\Mr-Aurevo-X\` and `%LOCALAPPDATA%\PCCommand\`.
+
+## Contact
+
+Questions: open an issue on https://github.com/Mr-Aurevo-X/Hub-Securite/issues. Security problems: see [SECURITY.md](SECURITY.md).
