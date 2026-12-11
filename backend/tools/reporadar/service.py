@@ -5,14 +5,15 @@
 """RepoRadar — multi-repo Git discovery / inspect / fetch."""
 from __future__ import annotations
 
-import os
+import shutil
 import subprocess
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-_CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+import unelevated
+
 SKIP_DIR_NAMES = {
     "node_modules",
     ".venv",
@@ -48,39 +49,38 @@ def _decode_cli(data: bytes | str | None) -> str:
         return data.decode("oem", errors="replace")
 
 
-def hub_app_dir() -> Path:
-    # backend/tools/reporadar/service.py → Hub-Securite/
-    return Path(__file__).resolve().parents[3]
+_COMMON_REPO_DIRS = (
+    ("source", "repos"),
+    ("Documents", "GitHub"),
+    ("repos",),
+    ("git",),
+    ("dev",),
+    ("Projects",),
+)
 
 
 def default_roots() -> list[str]:
-    suite = hub_app_dir().parent
-    tree = suite.parent
-    roots: list[str] = []
-    for p in (suite, tree):
-        if p.is_dir():
-            roots.append(str(p))
-    return roots
+    """Usual places where people keep their Git repos; the user can edit the list."""
+    home = Path.home()
+    roots = [str(home.joinpath(*parts)) for parts in _COMMON_REPO_DIRS if home.joinpath(*parts).is_dir()]
+    return roots or [str(home)]
 
 
 def _git(cwd: Path, *args: str, timeout: int = 20) -> tuple[int, str]:
-    try:
-        proc = subprocess.run(
-            ["git", *args],
-            cwd=str(cwd),
-            capture_output=True,
-            timeout=timeout,
-            creationflags=_CREATE_NO_WINDOW,
-        )
-        out = _decode_cli(proc.stdout).strip()
-        err = _decode_cli(proc.stderr).strip()
-        return proc.returncode, out if out else err
-    except FileNotFoundError:
+    # The repos belong to the user and their .git/config can name commands
+    # that Git runs, so Git never gets the hub's admin rights.
+    git = shutil.which("git")
+    if not git:
         return 127, "git introuvable"
+    try:
+        code, stdout, stderr = unelevated.run([git, *args], cwd=str(cwd), timeout=timeout)
     except subprocess.TimeoutExpired:
         return 124, "timeout"
     except OSError as exc:
         return 1, str(exc)
+    out = _decode_cli(stdout).strip()
+    err = _decode_cli(stderr).strip()
+    return code, out if out else err
 
 
 def discover_repos(roots: list[str], max_depth: int = 3) -> list[Path]:
@@ -222,7 +222,7 @@ def open_folder(path: str) -> dict:
     if not p.is_dir():
         return {"ok": False, "error": "Dossier introuvable"}
     try:
-        os.startfile(str(p))  # type: ignore[attr-defined]
+        unelevated.open_with_shell(str(p))
         return {"ok": True}
     except OSError as exc:
         return {"ok": False, "error": str(exc)}
@@ -232,7 +232,7 @@ def fetch_repo(path: str) -> dict:
     p = Path(path or "")
     if not (p / ".git").exists():
         return {"ok": False, "error": "Pas un repo"}
-    rc, out = _git(p, "fetch", "--all", "--prune", timeout=120)
+    rc, out = _git(p, "fetch", "--all", "--prune", "--no-recurse-submodules", timeout=120)
     info = inspect_repo(p)
     info["fetchOk"] = rc == 0
     info["fetchOut"] = out
