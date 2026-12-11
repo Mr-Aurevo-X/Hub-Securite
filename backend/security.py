@@ -103,11 +103,16 @@ _PROTECTED_DOMAINS = {
     "githubusercontent.com",
 }
 
-_SYSTEM_ROOT_PREFIXES = (
-    r"c:\windows",
-    r"c:\program files",
-    r"c:\program files (x86)",
-)
+def _system_root_prefixes() -> tuple[str, ...]:
+    """Windows, program and machine-wide data folders, wherever they are installed."""
+    windows = os.path.dirname(system32())
+    drive = os.path.splitdrive(windows)[0] or "C:"
+    found = {windows, drive + "\\Program Files", drive + "\\Program Files (x86)", drive + "\\ProgramData"}
+    for key in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "ProgramData"):
+        val = (os.environ.get(key) or "").strip()
+        if val:
+            found.add(val)
+    return tuple(sorted({f.rstrip("\\").lower() for f in found}))
 
 def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
     """Parse Windows UninstallString into argv without shell=True."""
@@ -210,7 +215,11 @@ def is_blocked_system_path(path: Path) -> bool:
         low = str(path.resolve()).lower()
     except (OSError, RuntimeError):
         return True
-    return any(low == p or low.startswith(p + "\\") for p in _SYSTEM_ROOT_PREFIXES)
+    low = low.rstrip("\\")
+    # A whole drive or the Users folder itself: far too broad to take ownership of.
+    if len(low) <= 2 or low == os.path.splitdrive(low)[0] + "\\users":
+        return True
+    return any(low == p or low.startswith(p + "\\") for p in _system_root_prefixes())
 
 def safe_open_path(
     path: str | Path,
