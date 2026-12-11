@@ -7,7 +7,7 @@
 
 .DESCRIPTION
   1. Creates .venv (Python 3.11+) and installs requirements.txt (pinned, PyInstaller included).
-  2. Copies ui\ and backend\ to build\stage, Git-tracked files only when this is a Git
+  2. Regenerates THIRD_PARTY_NOTICES.md, then copies ui\ and backend\ to build\stage, Git-tracked files only when this is a Git
      checkout (local logs, settings and caches never end up in the exe).
   3. Runs PyInstaller (one file, no console, asks for admin rights at start).
   4. Packs the exe with version.json and the legal files into the portable zip.
@@ -120,6 +120,9 @@ if (-not (Test-Path -LiteralPath $venvPy)) {
 }
 Invoke-Checked "python version check" $venvPy @("-c", "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 'Python 3.11+ required')")
 Invoke-Checked "pip install" $venvPy @("-m", "pip", "install", "--disable-pip-version-check", "-q", "-r", (Join-Path $Root "requirements.txt"))
+
+# Third-party notices from the exact packages that go into the exe.
+Invoke-Checked "third-party notices" $venvPy @((Join-Path $Root "scripts\third_party_notices.py"))
 
 # 2. Sources
 $stage = Join-Path $Build "stage"
