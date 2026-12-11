@@ -14,7 +14,11 @@ import threading
 from pathlib import Path
 from typing import Any
 
+import unelevated
 from security import powershell_exe, safe_open_path, system_exe
+
+# Exported reports only: the button never opens anything else.
+_REPORT_EXTS = {".json", ".txt", ".html", ".htm", ".csv", ".log"}
 
 def assets_root() -> Path:
     return Path(__file__).resolve().parent
@@ -340,8 +344,10 @@ class WinAuditBridge:
         safe, err = safe_open_path(path, deny_exec=True)
         if safe is None:
             return {"ok": False, "error": err or "Chemin refuse"}
+        if safe.is_file() and safe.suffix.lower() not in _REPORT_EXTS:
+            return {"ok": False, "error": f"type de fichier refuse : {safe.suffix.lower()}"}
         try:
-            os.startfile(str(safe))  # type: ignore[attr-defined]
+            unelevated.open_with_shell(str(safe))
             return {"ok": True}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}

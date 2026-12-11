@@ -8,9 +8,11 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import unelevated
+from security import system_exe
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -62,14 +64,7 @@ def resolve_suite_language(default: str = "fr") -> str:
 def _suite_candidate_roots() -> list[Path]:
     roots: list[Path] = []
     try:
-        app_parent = app_dir().resolve().parent
-        roots.append(app_parent)
-        # Hubs live under Atelier; Lab tools are siblings under Dev Central Tree.
-        tree = app_parent.parent
-        for rel in ("L'Atelier Windows", "Lab", "AtelierWindows"):
-            cand = tree / rel
-            if cand.is_dir():
-                roots.append(cand.resolve())
+        roots.append(app_dir().resolve().parent)
     except OSError:
         pass
     for key in ("MRAUREVOX_SUITE_ROOT", "MRAUREVOX_DEV_ROOT", "MRAUREVOX_APPS_ROOT"):
@@ -221,6 +216,8 @@ def resolve_suite_app_exe(name: str) -> Path | None:
 
 
 def launch_suite_app(name: str) -> dict:
+    # Sibling apps live in folders the user can write to: they start with the
+    # user's normal rights, never with the hub's admin rights.
     child_env = dict(os.environ)
     child_env[ENV_ACCENT] = (os.environ.get(ENV_ACCENT) or "").strip() or resolve_suite_accent()
     child_env[ENV_LANG] = (os.environ.get(ENV_LANG) or "").strip() or resolve_suite_language()
@@ -228,26 +225,16 @@ def launch_suite_app(name: str) -> dict:
     cmd = resolve_suite_app_cmd(name)
     if cmd is not None:
         try:
-            subprocess.Popen(
-                ["cmd.exe", "/c", str(cmd)],
-                cwd=str(cmd.parent),
-                shell=False,
-                env=child_env,
-            )
+            unelevated.spawn([system_exe("cmd.exe"), "/c", str(cmd)], cwd=str(cmd.parent), env=child_env)
             return {"ok": True, "path": str(cmd)}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
 
-    host_py = resolve_suite_app_python_host(name)
+    host_py = None if getattr(sys, "frozen", False) else resolve_suite_app_python_host(name)
     if host_py is not None:
         try:
             cwd = host_py.parent.parent if host_py.parent.name.lower() == "host" else host_py.parent
-            subprocess.Popen(
-                [sys.executable, str(host_py)],
-                cwd=str(cwd),
-                shell=False,
-                env=child_env,
-            )
+            unelevated.spawn([sys.executable, str(host_py)], cwd=str(cwd), env=child_env)
             return {"ok": True, "path": str(host_py)}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
