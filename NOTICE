@@ -1,3 +1,12 @@
+Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+
 Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
 
-Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+This software is licensed under the PolyForm Noncommercial License 1.0.0.
+See the LICENSE file for the full terms.
+
+Third-party components (each under its own upstream license):
+- Chart.js 4.4.1 (ui/vendor, backend/tools/winaudit/ui/vendor) - MIT License, (c) 2023 Chart.js Contributors
+- Outfit and JetBrains Mono fonts (ui/vendor/pc-command-kit/fonts) - SIL Open Font License 1.1
+- Windows builds bundle Python (PSF License), pywebview (BSD-3-Clause), pythonnet (MIT),
+  psutil (BSD-3-Clause) and the PyInstaller bootloader (GPL-2.0 with bootloader exception)

@@ -39,7 +39,8 @@ $modDir = Join-Path $Global:WinAuditRoot 'modules'
     'Audit.Orchestrator.ps1'
 ) | ForEach-Object { . (Join-Path $modDir $_) }
 
-$logsDir = Join-Path $Global:WinAuditRoot 'logs'
+# Logs / baselines / reports: WINAUDIT_LOGS_DIR (set by bridge.py; %LOCALAPPDATA% for the exe), else <root>\logs (dev).
+$logsDir = if ($env:WINAUDIT_LOGS_DIR) { $env:WINAUDIT_LOGS_DIR } else { Join-Path $Global:WinAuditRoot 'logs' }
 if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir -Force | Out-Null }
 $lastPath = Join-Path $logsDir 'last-result.json'
 $progressPath = Join-Path $logsDir 'scan-progress.json'

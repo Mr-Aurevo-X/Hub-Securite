@@ -19,6 +19,24 @@ from security import safe_open_path
 def assets_root() -> Path:
     return Path(__file__).resolve().parent
 
+LOGS_DIR_ENV = "WINAUDIT_LOGS_DIR"
+
+def logs_root(root: Path | None = None) -> Path:
+    """Where scans write logs, baselines and reports.
+
+    Frozen exe (installed or portable): %LOCALAPPDATA%\\PCCommand\\Hub-Securite\\winaudit,
+    because the PyInstaller onefile bundle lives in a temp folder deleted on exit.
+    Dev (Lancer.cmd): <winaudit>/logs, as before. WINAUDIT_LOGS_DIR overrides both.
+    """
+    override = os.environ.get(LOGS_DIR_ENV, "").strip()
+    if override:
+        return Path(override)
+    if getattr(sys, "frozen", False):
+        base = os.environ.get("LOCALAPPDATA", "").strip()
+        base_path = Path(base) if base else Path.home() / "AppData" / "Local"
+        return base_path / "PCCommand" / "Hub-Securite" / "winaudit"
+    return (root or assets_root()) / "logs"
+
 def _decode_cli(data: bytes | str | None) -> str:
     if data is None:
         return ""
@@ -39,7 +57,8 @@ class WinAuditBridge:
     def __init__(self, root: Path | None = None) -> None:
         self.root = root or assets_root()
         self.api_ps1 = self.root / "api" / "Invoke-WinAuditApi.ps1"
-        self.progress_path = self.root / "logs" / "scan-progress.json"
+        self.logs_dir = logs_root(self.root)
+        self.progress_path = self.logs_dir / "scan-progress.json"
         self._scan_lock = threading.Lock()
         self._scan_thread: threading.Thread | None = None
         self._scan_proc: subprocess.Popen[bytes] | None = None
@@ -88,6 +107,7 @@ class WinAuditBridge:
                     path_out,
                 ],
                 cwd=str(self.root),
+                env={**os.environ, LOGS_DIR_ENV: str(self.logs_dir)},
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 creationflags=creationflags,

@@ -43,7 +43,7 @@ if (-not $NoElevate) {
     }
 }
 
-$logsDir = Join-Path $Global:WinAuditRoot 'logs'
+$logsDir = if ($env:WINAUDIT_LOGS_DIR) { $env:WINAUDIT_LOGS_DIR } else { Join-Path $Global:WinAuditRoot 'logs' }
 if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir -Force | Out-Null }
 
 # Palette alignee sur WinCleaner (ui/styles.css)
