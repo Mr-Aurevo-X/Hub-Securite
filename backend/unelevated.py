@@ -265,5 +265,7 @@ def open_with_shell(target: str) -> None:
     if not is_elevated():
         os.startfile(target)  # type: ignore[attr-defined]
         return
-    windir = os.environ.get("SystemRoot") or os.environ.get("windir") or r"C:\Windows"
-    subprocess.Popen([os.path.join(windir, "explorer.exe"), target], shell=False)
+    from security import system32
+
+    explorer = os.path.join(os.path.dirname(system32()), "explorer.exe")
+    subprocess.Popen([explorer, target], shell=False)
