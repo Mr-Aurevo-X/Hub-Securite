@@ -1,30 +1,18 @@
-Politique de confidentialité / RGPD — PC Command | Security
-Éditeur : Mr-Aurevo-X · Produit : PC Command | Security
-Copyright © 2026 Mr-Aurevo-X. Tous droits réservés.
+Confidentialité — PC Command | Security
 
-1. Collecte par l’éditeur : aucune
-Mr-Aurevo-X ne collecte pas de données personnelles sur ses serveurs. Pas de tracker analytics, pas de télémétrie crash, pas de compte utilisateur, pas de minage d’usage en arrière-plan.
+Pas de télémétrie, pas de statistiques, pas de compte. L’éditeur n’a aucun serveur pour cette app et ne reçoit aucune donnée. Toute connexion à internet révèle au moins ton adresse IP publique au serveur contacté.
 
-Sans collecte, traitement, stockage ni transmission vers un serveur Mr-Aurevo-X, les droits RGPD qui supposent un fichier côté éditeur (accès / effacement serveur) ne s’appliquent pas. Vous pouvez désinstaller le logiciel et supprimer les réglages locaux à tout moment.
+Connexion automatique
+- À chaque démarrage : api.github.com, pour vérifier la dernière version (rien n’est téléchargé). Désactivable avec l’option ci-dessus.
 
-2. Architecture local-first
-Exécution locale sous Windows (interface rendue par Microsoft Edge WebView2). Préférences : dossier d’installation et/ou %LOCALAPPDATA%\Mr-Aurevo-X. Résultats : là où vous les enregistrez.
+Seulement quand tu les lances
+- Scan WinAudit : pour chaque adresse IP publique à laquelle ton PC est connecté, une requête DNS inverse (PTR) part vers le serveur DNS configuré dans Windows, qui voit donc ces adresses. Les adresses privées ne sont pas résolues. En vérifiant les signatures des programmes, Windows peut aussi contacter des autorités de certification (révocation).
+- RepoRadar → Fetch : git fetch contacte les remotes du dépôt (par exemple GitHub) avec tes propres identifiants Git. Le scan lit seulement les dépôts locaux.
 
-Certaines apps Mr-Aurevo-X utilisent le réseau pour des fonctions précises, quand vous les utilisez. La liste ci-dessous couvre toute la suite : seules les fonctions réellement présentes dans PC Command | Security s’y appliquent, et son README les indique.
+Ouverts dans ton navigateur : github.com (page de version) et discord.com.
 
-3. Exceptions réseau (pas de télémétrie éditeur)
-- Notification de nouvelle version : comparaison de version locale vs GitHub Latest (pas de téléchargement).
-- Trad-X : Google Translate via deep_translator — le texte quitte le PC.
-- Traffic réputation (opt-in) : URLhaus / AbuseIPDB (+ liens VirusTotal / Talos).
-- Tests NetAdmin / NetMap : hôtes que vous saisissez.
-- Métriques Accueil : 127.0.0.1 uniquement.
-- Bouton Discord : site de l’opérateur. Dons crypto : copie locale d’adresses (pas de navigation).
+Local uniquement : FileGuard, CertView et le tableau de bord lisent seulement ce PC. Le serveur de métriques écoute sur 127.0.0.1 et demande une clé créée à chaque démarrage. WebView2 tourne en mode privé.
 
-WifiKey affiche des clés déjà présentes sur le PC ; elles ne partent pas vers Mr-Aurevo-X. Presse-papiers / nettoyage / désinstall : chemins locaux que vous validez.
+Stocké sur ton PC : %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json (langue, couleur, vérif. de version) et %LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\ (dernier scan, références et rapports exportés : ils décrivent ton PC, garde-les privés). Les chemins sont listés plus haut avec un bouton de copie.
 
-4. Liens de soutien
-Un clic Discord quitte l’app (politique Discord). Les dons crypto restent locaux (copie presse-papiers).
-
-5. Contact
-GitHub : https://github.com/Mr-Aurevo-X
-Discord (facultatif) : https://discord.com/users/406891052516114442
+Pour tout effacer : désinstalle ou supprime le dossier de l’app, puis supprime %LOCALAPPDATA%\PCCommand\Hub-Securite\ (et %LOCALAPPDATA%\Mr-Aurevo-X\ si tu n’utilises aucune autre app Mr-Aurevo-X). Détails complets : PRIVACY.md.

@@ -243,6 +243,17 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
         }
     )
 
+    if hub_key == "securite":
+        entries.append(
+            {
+                "id": "data-winaudit",
+                "label": "Données WinAudit",
+                "path": str(localappdata_root() / HUB_INSTALL_DIR / "Hub-Securite" / "winaudit"),
+                "hint": "Dernier scan, références et rapports exportés — décrivent ton PC, à supprimer pour tout effacer.",
+                "optional": True,
+            }
+        )
+
     if hub_key == "reseau":
         roadway = localappdata_root() / "Mr-Aurevo-X" / "RoadWay-X"
         entries.append(

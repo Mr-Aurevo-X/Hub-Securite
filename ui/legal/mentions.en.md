@@ -1,15 +1,16 @@
 Legal notice — PC Command | Security
-Product: PC Command | Security
+Product: PC Command | Security (repository Hub-Securite)
 Publisher: Mr-Aurevo-X
-Copyright © 2026 Mr-Aurevo-X. All rights reserved.
+Copyright (C) 2026 Mr-Aurevo-X
 
-“PC Command | Security” means this application. “Mr-Aurevo-X Suite” means the set of apps from the same publisher. “Mr-Aurevo-X” means the publisher.
+PC Command | Security is free software under the GNU General Public License, version 3 or any later version (GPL-3.0-or-later). It is provided "as is", without warranty of any kind.
 
-Each tool may display: “© 2026 Mr-Aurevo-X”. Full legal text lives in About.
+Source code: https://github.com/Mr-Aurevo-X/Hub-Securite
+Official releases: GitHub Releases of that repository (hosted by GitHub, Microsoft).
+Releases published before 2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
 
-Contact / repositories: GitHub organization Mr-Aurevo-X
-Release hosting: GitHub (Microsoft)
+The names "Mr-Aurevo-X" and "PC Command" and the app icons: see TRADEMARK.md.
 
-Software is free for non-commercial use (LICENSE), with no automatic updates and no commitment to future versions.
+No automatic updates and no commitment to future versions.
 
-Optional support: Discord (browser) · crypto tips (local copy) — see README.
+Optional support: Discord (opened in your browser) and crypto donations (address copied locally). Donations are voluntary and are not a license fee.
