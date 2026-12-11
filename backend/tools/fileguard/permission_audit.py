@@ -19,7 +19,7 @@ if str(_HOST_DIR) not in sys.path:
 from security import is_blocked_system_path, safe_resolve_under  # noqa: E402
 
 
-def _ps_json(script: str, timeout: int = 120) -> Any:
+def _ps_json(script: str, timeout: int = 120, env: dict[str, str] | None = None) -> Any:
     cmd = [
         "powershell",
         "-NoProfile",
@@ -35,6 +35,7 @@ def _ps_json(script: str, timeout: int = 120) -> Any:
         encoding="utf-8",
         errors="replace",
         timeout=timeout,
+        env={**os.environ, **env} if env else None,
         creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
     )
     out = (proc.stdout or "").strip()
@@ -67,27 +68,30 @@ def get_acl(folder_path: str) -> dict:
         fp = Path(str(folder_path or "").strip())
         if not fp.exists():
             return {"ok": False, "error": "Chemin introuvable", "entries": []}
-        script = rf"""
+        # The path goes through the environment, never into the script text:
+        # PowerShell also treats typographic quotes as string delimiters, so a
+        # crafted folder name could otherwise run commands with admin rights.
+        script = r"""
 $ErrorActionPreference = 'Stop'
-$p = '{str(fp).replace("'", "''")}'
+$p = $env:FILEGUARD_ACL_PATH
 $acl = Get-Acl -LiteralPath $p
 $owner = [string]$acl.Owner
 $rows = @()
-foreach ($ace in $acl.Access) {{
-  $rows += [pscustomobject]@{{
+foreach ($ace in $acl.Access) {
+  $rows += [pscustomobject]@{
     identity = [string]$ace.IdentityReference
     rights = [string]$ace.FileSystemRights
     type = [string]$ace.AccessControlType
     inherited = [bool]$ace.IsInherited
-  }}
-}}
-[pscustomobject]@{{
+  }
+}
+[pscustomobject]@{
   owner = $owner
   path = $p
   entries = $rows
-}} | ConvertTo-Json -Compress -Depth 5
+} | ConvertTo-Json -Compress -Depth 5
 """
-        data = _ps_json(script)
+        data = _ps_json(script, env={"FILEGUARD_ACL_PATH": str(fp)})
         if not isinstance(data, dict):
             return {"ok": False, "error": "Réponse ACL invalide", "entries": []}
         entries = data.get("entries") or []
@@ -96,7 +100,7 @@ foreach ($ace in $acl.Access) {{
         return {
             "ok": True,
             "owner": data.get("owner") or "",
-            "path": data.get("path") or str(fp),
+            "path": str(fp),
             "entries": list(entries),
         }
     except Exception as exc:
