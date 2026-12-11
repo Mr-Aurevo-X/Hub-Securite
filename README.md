@@ -40,7 +40,7 @@
 | Prefs | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared) |
 | WinAudit reports | `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` (installed / portable exe) |
 
-[Download the release](https://github.com/Mr-Aurevo-X/Hub-Securite/releases) · **v2.0.5**
+[Download the latest release](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest) · **v2.0.5**
 
 ## Install
 
