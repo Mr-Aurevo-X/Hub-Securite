@@ -36,9 +36,8 @@ def app_dir() -> Path:
 
 
 def ui_dir() -> Path:
-    external = app_dir() / "ui"
-    if (external / "index.html").is_file():
-        return external
+    # The built app only uses its bundled UI: a "ui" folder dropped next to
+    # the exe would otherwise get the admin bridge.
     if getattr(sys, "frozen", False):
         base = Path(getattr(sys, "_MEIPASS", app_dir()))
         nested = base / "ui"
