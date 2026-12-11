@@ -15,11 +15,9 @@ import platform
 import secrets
 import socket
 import subprocess
-import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from security import PS_TRUSTED_MODULES, powershell_exe
