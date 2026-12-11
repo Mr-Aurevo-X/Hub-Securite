@@ -28,7 +28,7 @@ from tools.fileguard import file_lock as mod_file_lock
 from tools.fileguard import permission_audit as mod_perm
 from tools.reporadar import service as mod_repo
 from tools.winaudit.bridge import WinAuditBridge
-from security import ConfirmGate
+from security import PS_TRUSTED_MODULES, ConfirmGate, powershell_exe
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
 
 # _BACKEND already on sys.path (tools.* imports). No legacy modules/ path.
@@ -206,12 +206,12 @@ def is_admin() -> bool:
 
 def _ps_json(script: str, timeout: int = 20) -> Any:
     cmd = [
-        "powershell",
+        powershell_exe(),
         "-NoProfile",
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        script,
+        PS_TRUSTED_MODULES + script,
     ]
     flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
     proc = subprocess.run(cmd, capture_output=True, timeout=timeout, creationflags=flags, text=True)

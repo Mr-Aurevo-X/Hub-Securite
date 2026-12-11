@@ -16,17 +16,23 @@ _HOST_DIR = Path(__file__).resolve().parent.parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from security import is_blocked_system_path, safe_resolve_under  # noqa: E402
+from security import (  # noqa: E402
+    PS_TRUSTED_MODULES,
+    is_blocked_system_path,
+    powershell_exe,
+    safe_resolve_under,
+    system_exe,
+)
 
 
 def _ps_json(script: str, timeout: int = 120, env: dict[str, str] | None = None) -> Any:
     cmd = [
-        "powershell",
+        powershell_exe(),
         "-NoProfile",
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        script,
+        PS_TRUSTED_MODULES + script,
     ]
     proc = subprocess.run(
         cmd,
@@ -130,10 +136,10 @@ def take_ownership(
         if not fp.exists():
             return {"ok": False, "error": "Chemin introuvable"}
         target = str(fp)
-        rc1, out1, err1 = _run_cmd(["takeown", "/F", target, "/R", "/D", "Y"])
+        rc1, out1, err1 = _run_cmd([system_exe("takeown.exe"), "/F", target, "/R", "/D", "Y"])
         user = os.environ.get("USERNAME") or ""
         rc2, out2, err2 = _run_cmd(
-            ["icacls", target, "/grant", f"{user}:(OI)(CI)F", "/T", "/C"]
+            [system_exe("icacls.exe"), target, "/grant", f"{user}:(OI)(CI)F", "/T", "/C"]
         )
         if rc1 != 0 and rc2 != 0:
             return {

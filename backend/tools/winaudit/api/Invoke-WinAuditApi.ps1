@@ -14,6 +14,8 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+# The scan runs as admin: never auto-load a module from the user's Documents folder.
+$env:PSModulePath = Join-Path $PSHOME 'Modules'
 try {
     [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
     [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)

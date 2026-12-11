@@ -14,7 +14,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from security import safe_open_path
+from security import powershell_exe, safe_open_path, system_exe
 
 def assets_root() -> Path:
     return Path(__file__).resolve().parent
@@ -95,7 +95,7 @@ class WinAuditBridge:
 
             proc = subprocess.Popen(
                 [
-                    "powershell.exe",
+                    powershell_exe(),
                     "-NoProfile",
                     "-ExecutionPolicy",
                     "Bypass",
@@ -165,7 +165,7 @@ class WinAuditBridge:
         try:
             if sys.platform == "win32" and proc.pid:
                 subprocess.run(
-                    ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                    [system_exe("taskkill.exe"), "/PID", str(proc.pid), "/T", "/F"],
                     capture_output=True,
                     creationflags=subprocess.CREATE_NO_WINDOW,  # type: ignore[attr-defined]
                     timeout=15,

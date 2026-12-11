@@ -10,6 +10,8 @@ import subprocess
 from ctypes import wintypes
 from pathlib import Path
 
+from security import system_exe
+
 CCH_RM_SESSION_KEY = 32
 RM_MAX_APP_NAME = 255
 RM_MAX_SVC_NAME = 63
@@ -90,7 +92,7 @@ def find_locks_restart_manager(filepath: str) -> list[dict]:
 def find_locks_openfiles(filepath: str) -> list[dict]:
     target = str(Path(filepath).resolve()).lower()
     proc = subprocess.run(
-        ["openfiles", "/query", "/fo", "CSV"],
+        [system_exe("openfiles.exe"), "/query", "/fo", "CSV"],
         capture_output=True,
         text=True,
         encoding="utf-8",

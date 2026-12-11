@@ -5,6 +5,7 @@
 # Shared security helpers for Suite tools (ASCII module text applied per-app).
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import hmac
 import os
@@ -54,6 +55,31 @@ _BLOCKED_BASENAMES = {
     "ftp.exe",
     "tftp.exe",
 }
+
+def system32() -> str:
+    """Windows' System32 folder, asked from Windows (not from environment variables)."""
+    buf = ctypes.create_unicode_buffer(260)
+    try:
+        n = ctypes.windll.kernel32.GetSystemDirectoryW(buf, 260)
+    except (AttributeError, OSError):
+        n = 0
+    return buf.value if 0 < n < 260 else r"C:\Windows\System32"
+
+
+def system_exe(name: str) -> str:
+    """Full path of a System32 program, so a same-named file in the current
+    folder is never started with the hub's admin rights."""
+    return os.path.join(system32(), name)
+
+
+def powershell_exe() -> str:
+    return os.path.join(system32(), "WindowsPowerShell", "v1.0", "powershell.exe")
+
+
+# PowerShell 5.1 always puts the user's Documents module folder first in
+# PSModulePath; an elevated script must not auto-load a module from there.
+PS_TRUSTED_MODULES = "$env:PSModulePath = Join-Path $PSHOME 'Modules'\n"
+
 
 _DENIED_OPEN_EXTS = {".exe", ".cmd", ".bat", ".ps1", ".vbs", ".msi", ".com", ".scr", ".js", ".jse", ".wsf"}
 
