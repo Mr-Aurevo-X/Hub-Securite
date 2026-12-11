@@ -1,5 +1,5 @@
 {
-  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it. Source built by Build.cmd (Hub-Securite.spec, winaudit logs/ excluded).",
+  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it. Source built by Build.cmd (shared Build-PCCommand-Binaries.ps1, backend logs/ excluded).",
   "appName": "Hub-Securite",
   "appId": "26C303AC-3A59-4AD4-AD30-2377119285D4",
   "exeName": "Launch-Hub-Securite.exe",
