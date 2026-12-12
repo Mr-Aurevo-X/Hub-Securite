@@ -22,6 +22,7 @@ from security import (  # noqa: E402
     safe_resolve_under,
     system_exe,
 )
+from lang import tr  # noqa: E402
 
 
 def _ps_json(script: str, timeout: int = 120, env: dict[str, str] | None = None) -> Any:
@@ -72,7 +73,7 @@ def get_acl(folder_path: str) -> dict:
     try:
         fp = Path(str(folder_path or "").strip())
         if not fp.exists():
-            return {"ok": False, "error": "Chemin introuvable", "entries": []}
+            return {"ok": False, "error": tr("Chemin introuvable", "Path not found"), "entries": []}
         # The path goes through the environment, never into the script text:
         # PowerShell also treats typographic quotes as string delimiters, so a
         # crafted folder name could otherwise run commands with admin rights.
@@ -98,7 +99,7 @@ foreach ($ace in $acl.Access) {
 """
         data = _ps_json(script, env={"FILEGUARD_ACL_PATH": str(fp)})
         if not isinstance(data, dict):
-            return {"ok": False, "error": "Réponse ACL invalide", "entries": []}
+            return {"ok": False, "error": tr("Réponse ACL invalide", "Invalid ACL response"), "entries": []}
         entries = data.get("entries") or []
         if isinstance(entries, dict):
             entries = [entries]
@@ -120,20 +121,20 @@ def take_ownership(
 ) -> dict:
     try:
         if not is_admin:
-            return {"ok": False, "error": "Administrateur requis", "admin": False}
+            return {"ok": False, "error": tr("Administrateur requis", "Administrator required"), "admin": False}
         if session_root is None:
-            return {"ok": False, "error": "Session root required — scan or pick a folder first"}
+            return {"ok": False, "error": tr("Choisis ou analyse d'abord un dossier", "Scan or pick a folder first")}
         try:
             root = Path(session_root).expanduser().resolve()
         except (OSError, RuntimeError):
-            return {"ok": False, "error": "Invalid session root"}
+            return {"ok": False, "error": tr("Dossier de travail invalide", "Invalid working folder")}
         fp = safe_resolve_under(folder_path, [root])
         if fp is None:
-            return {"ok": False, "error": "Path outside scanned/chosen folder"}
+            return {"ok": False, "error": tr("Chemin hors du dossier choisi ou analysé", "Path outside the scanned or chosen folder")}
         if is_blocked_system_path(fp):
-            return {"ok": False, "error": "System path blocked"}
+            return {"ok": False, "error": tr("Dossier système refusé", "System folder refused")}
         if not fp.exists():
-            return {"ok": False, "error": "Chemin introuvable"}
+            return {"ok": False, "error": tr("Chemin introuvable", "Path not found")}
         target = str(fp)
         rc1, out1, err1 = _run_cmd([system_exe("takeown.exe"), "/F", target, "/R", "/D", "Y"])
         user = os.environ.get("USERNAME") or ""

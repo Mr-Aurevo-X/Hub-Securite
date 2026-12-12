@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import unelevated
+from lang import current as current_lang, tr
 from security import powershell_exe, safe_open_path, system_exe
 
 # Exported reports only: the button never opens anything else.
@@ -77,10 +78,10 @@ class WinAuditBridge:
         *,
         track_as_scan: bool = False,
     ) -> dict:
-        if payload is None:
-            payload = {}
+        payload = dict(payload or {})
+        payload.setdefault("lang", current_lang())
         if not self.api_ps1.is_file():
-            return {"ok": False, "error": f"API introuvable: {self.api_ps1}", "data": None}
+            return {"ok": False, "error": tr(f"API introuvable : {self.api_ps1}", f"API not found: {self.api_ps1}"), "data": None}
 
         req = {"action": action, "payload": payload}
         fd_in, path_in = tempfile.mkstemp(prefix="winaudit-in-", suffix=".json")
@@ -143,7 +144,7 @@ class WinAuditBridge:
             except json.JSONDecodeError:
                 if track_as_scan and self._scan_cancelled:
                     return {"ok": False, "error": "cancelled", "data": {"cancelled": True}}
-                return {"ok": False, "error": f"JSON invalide: {raw[:400]}", "data": None}
+                return {"ok": False, "error": tr(f"JSON invalide : {raw[:400]}", f"Invalid JSON: {raw[:400]}"), "data": None}
         except Exception as exc:  # noqa: BLE001
             if track_as_scan and self._scan_cancelled:
                 return {"ok": False, "error": "cancelled", "data": {"cancelled": True}}
@@ -238,10 +239,10 @@ class WinAuditBridge:
                 self._scan_error = None
                 self._scan_result = None
                 self._write_progress_fallback(
-                    0, "Annule", "Scan annule par l'utilisateur", True, None, cancelled=True
+                    0, "Annule", tr("Scan annulé par l'utilisateur", "Scan cancelled by the user"), True, None, cancelled=True
                 )
             elif not res or not res.get("ok"):
-                err = (res or {}).get("error") or "Echec du scan"
+                err = (res or {}).get("error") or tr("Échec du scan", "Scan failed")
                 self._scan_error = str(err)
                 self._scan_result = None
                 self._write_progress_fallback(100, "Erreur", str(err), True, str(err))
@@ -253,7 +254,7 @@ class WinAuditBridge:
                     self._write_progress_fallback(
                         100,
                         "Termine",
-                        prog.get("detail") or "Scan termine",
+                        prog.get("detail") or tr("Scan terminé", "Scan finished"),
                         True,
                         None,
                     )
@@ -264,7 +265,7 @@ class WinAuditBridge:
                 self._scan_error = None
                 self._scan_result = None
                 self._write_progress_fallback(
-                    0, "Annule", "Scan annule par l'utilisateur", True, None, cancelled=True
+                    0, "Annule", tr("Scan annulé par l'utilisateur", "Scan cancelled by the user"), True, None, cancelled=True
                 )
             else:
                 self._scan_error = str(exc)
@@ -278,13 +279,13 @@ class WinAuditBridge:
     def start_scan(self) -> dict:
         with self._scan_lock:
             if self._scan_running:
-                return {"ok": False, "error": "Un scan est deja en cours", "data": None}
+                return {"ok": False, "error": tr("Un scan est déjà en cours", "A scan is already running"), "data": None}
             self._scan_running = True
             self._scan_cancelled = False
             self._scan_error = None
             self._scan_result = None
             self._scan_proc = None
-            self._write_progress_fallback(0, "Persistence", "Demarrage...", False, None)
+            self._write_progress_fallback(0, "Persistence", tr("Démarrage…", "Starting…"), False, None)
             self._scan_thread = threading.Thread(target=self._run_scan_worker, daemon=True)
             self._scan_thread.start()
         return {"ok": True, "error": None, "data": {"started": True}}
@@ -297,7 +298,7 @@ class WinAuditBridge:
             proc = self._scan_proc
         self._kill_proc(proc)
         self._write_progress_fallback(
-            0, "Annule", "Scan annule par l'utilisateur", True, None, cancelled=True
+            0, "Annule", tr("Scan annulé par l'utilisateur", "Scan cancelled by the user"), True, None, cancelled=True
         )
         return {"ok": True, "error": None, "data": {"cancelled": True, "wasRunning": True}}
 
@@ -342,9 +343,9 @@ class WinAuditBridge:
     def open_path(self, path: str) -> dict:
         safe, err = safe_open_path(path, deny_exec=True)
         if safe is None:
-            return {"ok": False, "error": err or "Chemin refuse"}
+            return {"ok": False, "error": err or tr("Chemin refusé", "Path refused")}
         if safe.is_file() and safe.suffix.lower() not in _REPORT_EXTS:
-            return {"ok": False, "error": f"type de fichier refuse : {safe.suffix.lower()}"}
+            return {"ok": False, "error": tr(f"type de fichier refusé : {safe.suffix.lower()}", f"file type refused: {safe.suffix.lower()}")}
         try:
             unelevated.open_with_shell(str(safe))
             return {"ok": True}

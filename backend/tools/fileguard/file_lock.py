@@ -9,6 +9,7 @@ import subprocess
 from ctypes import wintypes
 from pathlib import Path
 
+from lang import tr
 from security import system_exe
 
 CCH_RM_SESSION_KEY = 32
@@ -126,7 +127,7 @@ def find_locks(file_path: str) -> dict:
     try:
         fp = Path(str(file_path or "").strip())
         if not fp.exists():
-            return {"ok": False, "error": "Fichier introuvable", "processes": []}
+            return {"ok": False, "error": tr("Fichier introuvable", "File not found"), "processes": []}
         path = str(fp.resolve())
         processes: list[dict] = []
         method = "RestartManager"

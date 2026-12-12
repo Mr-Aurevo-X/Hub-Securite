@@ -12,6 +12,7 @@ from pathlib import Path
 
 import unelevated
 from security import is_under_program_files, system_exe
+from lang import tr
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -201,7 +202,7 @@ def launch_suite_app(name: str) -> dict:
 
     cmd = resolve_suite_app_cmd(name)
     if cmd is not None and not is_under_program_files(cmd):
-        return {"ok": False, "error": f"Lanceur refuse (hors Program Files): {cmd}"}
+        return {"ok": False, "error": tr(f"Lanceur refusé (hors Program Files) : {cmd}", f"Launcher refused (outside Program Files): {cmd}")}
     if cmd is not None:
         try:
             unelevated.spawn([system_exe("cmd.exe"), "/c", str(cmd)], cwd=str(cmd.parent), env=child_env)
@@ -211,7 +212,7 @@ def launch_suite_app(name: str) -> dict:
 
     host_py = None if getattr(sys, "frozen", False) else resolve_suite_app_python_host(name)
     if host_py is not None and not is_under_program_files(host_py):
-        return {"ok": False, "error": f"Lanceur refuse (hors Program Files): {host_py}"}
+        return {"ok": False, "error": tr(f"Lanceur refusé (hors Program Files) : {host_py}", f"Launcher refused (outside Program Files): {host_py}")}
     if host_py is not None:
         try:
             cwd = host_py.parent.parent if host_py.parent.name.lower() == "host" else host_py.parent
@@ -220,4 +221,4 @@ def launch_suite_app(name: str) -> dict:
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
 
-    return {"ok": False, "error": f"Application introuvable dans Program Files: {name}"}
+    return {"ok": False, "error": tr(f"Application introuvable dans Program Files : {name}", f"App not found in Program Files: {name}")}

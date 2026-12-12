@@ -39,13 +39,18 @@ function scoreLabel(l) {
   return map[l] ? t(map[l]) : (l || t("waHealthLabel"));
 }
 
+function sevLabel(s) {
+  const map = { Critical: "waSevCritical", High: "waSevHigh", Medium: "waSevMedium", Low: "waSevLow", Info: "waSevInfo" };
+  return map[s] ? t(map[s]) : s || "";
+}
+
 export async function mount(root) {
   const SEGS = [
     { id: "overview",  label: t("waSegOverview") },
     { id: "findings",  label: t("waSegFindings") },
     { id: "reseau",    label: t("waSegNetwork") },
     { id: "chains",    label: t("waSegChains") },
-    { id: "timeline",  label: "Timeline" },
+    { id: "timeline",  label: t("waSegTimeline") },
     { id: "logs",      label: "Logs" },
   ];
 
@@ -85,7 +90,7 @@ export async function mount(root) {
       <button type="button" class="btn danger" id="waCancel" hidden>${esc(t("waCancel"))}</button>
       <button type="button" class="btn ghost" id="waExport" disabled title="${esc(t("waExportTitle"))}">${esc(t("waExport"))}</button>
       <button type="button" class="btn ghost" id="waPrint" disabled>${esc(t("waPrint"))}</button>
-      <button type="button" class="btn ghost" id="waWl">Whitelist</button>
+      <button type="button" class="btn ghost" id="waWl">${esc(t("waWl"))}</button>
     </div>
     <div class="progress-bar" id="waProgress" style="margin-top:8px"><i id="waProgressBar" style="width:0%"></i></div>
     <p class="meta" id="waProgressLabel" style="margin-top:4px"></p>`;
@@ -97,7 +102,7 @@ export async function mount(root) {
   wlModal.hidden = true;
   wlModal.innerHTML = `
     <div class="wl-box">
-      <h3 style="font-size:.95rem;font-weight:650">Whitelist</h3>
+      <h3 style="font-size:.95rem;font-weight:650">${esc(t("waWl"))}</h3>
       <p class="meta">${esc(t("waWlHint"))}</p>
       <textarea id="waWlText" rows="8"></textarea>
       <div class="btn-row">
@@ -310,7 +315,7 @@ export async function mount(root) {
             <div style="font-size:.75rem;color:var(--muted);margin-bottom:.3rem">${esc(scoreLabel(score.Label))}</div>
             <div class="card-grid" style="grid-template-columns:repeat(4,minmax(90px,1fr))">
               <div class="card"><span class="label">Score</span><span class="value">${pct}/100</span></div>
-              <div class="card"><span class="label">Findings</span><span class="value">${(result.Findings || []).length}</span></div>
+              <div class="card"><span class="label">${esc(t("waKpiFindings"))}</span><span class="value">${(result.Findings || []).length}</span></div>
               <div class="card"><span class="label">${esc(t("waKpiChains"))}</span><span class="value">${(result.Chains || []).length}</span></div>
               <div class="card"><span class="label">${esc(t("waKpiDuration"))}</span><span class="value">${result.DurationSec != null ? result.DurationSec + "s" : "—"}</span></div>
             </div>
@@ -380,7 +385,7 @@ export async function mount(root) {
         const li = document.createElement("li");
         li.style.cssText = "font-size:.8rem";
         li.innerHTML =
-          `<span class="sev sev-${esc(c.Severity)}">${esc(c.Severity)}</span> ${esc(c.Title)} ` +
+          `<span class="sev sev-${esc(c.Severity)}">${esc(sevLabel(c.Severity))}</span> ${esc(c.Title)} ` +
           `<span style="color:var(--muted);font-weight:500">(${esc(c.Confidence)}%)</span>`;
         pr.appendChild(li);
       });
@@ -393,7 +398,7 @@ export async function mount(root) {
         <div class="toolbar-row">
           <select id="waFindSev" style="height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--border);background:var(--bg1);color:var(--text);font:inherit;font-size:.84rem">
             <option value="">${esc(t("waFindAllSev"))}</option>
-            <option>Critical</option><option>High</option><option>Medium</option><option>Low</option><option>Info</option>
+            ${["Critical", "High", "Medium", "Low", "Info"].map((s) => `<option value="${s}">${esc(sevLabel(s))}</option>`).join("")}
           </select>
           <div class="search-wrap">
             <input type="search" id="waFindFilter" placeholder="${esc(t("waFindFilterPh"))}" autocomplete="off" />
@@ -441,7 +446,7 @@ export async function mount(root) {
       rows.slice(0, 500).forEach((f) => {
         const tr = document.createElement("tr");
         tr.innerHTML =
-          `<td><span class="sev sev-${esc(f.Severity)}">${esc(f.Severity)}</span></td>` +
+          `<td><span class="sev sev-${esc(f.Severity)}">${esc(sevLabel(f.Severity))}</span></td>` +
           `<td>${esc(f.Category || "")}</td>` +
           `<td>${esc(f.Title || "")}</td>` +
           `<td class="path">${esc(f.Path || f.Evidence || "")}</td>` +
@@ -586,7 +591,7 @@ export async function mount(root) {
       const d = document.createElement("div");
       d.className = "chain-card";
       d.innerHTML =
-        `<h4><span class="sev sev-${esc(c.Severity)}">${esc(c.Severity)}</span> ${esc(c.Title)} ` +
+        `<h4><span class="sev sev-${esc(c.Severity)}">${esc(sevLabel(c.Severity))}</span> ${esc(c.Title)} ` +
         `<span style="color:var(--muted);font-weight:500">(${esc(c.Confidence)}%)</span></h4>` +
         `<p>${esc(c.Narrative || "")}</p>`;
       host.appendChild(d);
@@ -615,8 +620,8 @@ export async function mount(root) {
       const li = document.createElement("li");
       li.style.cssText = "font-size:.82rem";
       li.innerHTML =
-        `<span class="sev sev-${esc(f.Severity || "Info")}">NEW</span> [` +
-        `${esc(f.Severity || "")}] ${esc(f.Title || "")}`;
+        `<span class="sev sev-${esc(f.Severity || "Info")}">${esc(t("waNew"))}</span> [` +
+        `${esc(sevLabel(f.Severity))}] ${esc(f.Title || "")}`;
       ul.appendChild(li);
     });
     if (!(diff.NewFindings || []).length && diff.HasPrevious) {

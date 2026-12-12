@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import unelevated
+from lang import tr
 
 SKIP_DIR_NAMES = {
     "node_modules",
@@ -70,7 +71,7 @@ def _git(cwd: Path, *args: str, timeout: int = 20) -> tuple[int, str]:
     # that Git runs, so Git never gets the hub's admin rights.
     git = shutil.which("git")
     if not git:
-        return 127, "git introuvable"
+        return 127, tr("git introuvable", "git not found")
     try:
         code, stdout, stderr = unelevated.run([git, *args], cwd=str(cwd), timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -180,7 +181,7 @@ def scan_repos(roots: list[str] | None = None, max_depth: int = 3) -> dict:
     global _scanning
     with _scan_lock:
         if _scanning:
-            return {"ok": False, "error": "Scan deja en cours"}
+            return {"ok": False, "error": tr("Scan déjà en cours", "Scan already running")}
         _scanning = True
     try:
         use_roots = [r for r in (roots or default_roots()) if str(r).strip()]
@@ -219,7 +220,7 @@ def scan_repos(roots: list[str] | None = None, max_depth: int = 3) -> dict:
 def open_folder(path: str) -> dict:
     p = Path(path or "")
     if not p.is_dir():
-        return {"ok": False, "error": "Dossier introuvable"}
+        return {"ok": False, "error": tr("Dossier introuvable", "Folder not found")}
     try:
         unelevated.open_with_shell(str(p))
         return {"ok": True}
@@ -230,7 +231,7 @@ def open_folder(path: str) -> dict:
 def fetch_repo(path: str) -> dict:
     p = Path(path or "")
     if not (p / ".git").exists():
-        return {"ok": False, "error": "Pas un repo"}
+        return {"ok": False, "error": tr("Pas un dépôt Git", "Not a Git repository")}
     rc, out = _git(p, "fetch", "--all", "--prune", "--no-recurse-submodules", timeout=120)
     info = inspect_repo(p)
     info["fetchOk"] = rc == 0

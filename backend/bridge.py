@@ -28,6 +28,7 @@ from tools.fileguard import permission_audit as mod_perm
 from tools.reporadar import service as mod_repo
 from tools.winaudit.bridge import WinAuditBridge
 from security import PS_TRUSTED_MODULES, ConfirmGate, powershell_exe
+from lang import set_current as set_lang, tr
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
 
 
@@ -60,7 +61,7 @@ class FileGuardApi:
 
     def pick_file(self) -> dict:
         if self._window is None or not hasattr(self._window, "create_file_dialog"):
-            return {"ok": False, "error": "Dialogue fichier indisponible"}
+            return {"ok": False, "error": tr("Dialogue fichier indisponible", "File dialog unavailable")}
         try:
             result = self._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False)
             if not result:
@@ -72,7 +73,7 @@ class FileGuardApi:
 
     def pick_folder(self) -> dict:
         if self._window is None or not hasattr(self._window, "create_file_dialog"):
-            return {"ok": False, "error": "Dialogue dossier indisponible"}
+            return {"ok": False, "error": tr("Dialogue dossier indisponible", "Folder dialog unavailable")}
         try:
             result = self._window.create_file_dialog(webview.FOLDER_DIALOG, allow_multiple=False)
             if not result:
@@ -99,11 +100,11 @@ class FileGuardApi:
     def prepare_take_ownership(self, folder_path: str) -> dict:
         path = str(folder_path or "").strip()
         if not path:
-            return {"ok": False, "error": "Chemin vide", "token": None}
+            return {"ok": False, "error": tr("Chemin vide", "Empty path"), "token": None}
         if self._session_root is None:
             return {
                 "ok": False,
-                "error": "Session root required — scan or pick a folder first",
+                "error": tr("Choisis ou analyse d'abord un dossier", "Scan or pick a folder first"),
                 "token": None,
             }
         try:
@@ -115,7 +116,7 @@ class FileGuardApi:
     def take_ownership(self, folder_path: str, token: str = "") -> dict:
         path = str(folder_path or "").strip()
         if not self._confirm.consume(str(token or ""), "take_ownership", path):
-            return {"ok": False, "error": "Confirmation token invalid or expired"}
+            return {"ok": False, "error": tr("Confirmation invalide ou expirée", "Confirmation invalid or expired")}
         return mod_perm.take_ownership(
             path,
             is_admin=_is_admin(),
@@ -390,6 +391,7 @@ class Api(WindowChromeMixin):
         if lang not in ("fr", "en"):
             return {"ok": False, "error": "language must be fr or en"}
         hub_update.write_user_settings_merge({"language": lang})
+        set_lang(lang)
         return {
             "ok": True,
             "language": lang,

@@ -14,6 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from lang import tr
+
 
 def system32() -> str:
     """Windows' System32 folder, asked from Windows (not from environment variables)."""
@@ -145,18 +147,18 @@ def safe_open_path(
     """
     raw = str(path or "").strip()
     if not raw:
-        return None, "empty path"
+        return None, tr("chemin vide", "empty path")
     if raw.startswith("\\\\") or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", raw):
         # UNC or URL-like schemes (http:, file:, etc.) — allow drive letters only via Path
         if not re.match(r"^[a-zA-Z]:[\\/]", raw):
-            return None, "scheme or UNC rejected"
+            return None, tr("URL ou chemin réseau refusé", "URL or network path refused")
     p = safe_resolve_under(raw, roots)
     if p is None:
-        return None, "path outside allowed roots" if roots else "invalid path"
+        return None, tr("chemin hors des dossiers autorisés", "path outside allowed folders") if roots else tr("chemin invalide", "invalid path")
     if not p.exists():
-        return None, "path not found"
+        return None, tr("chemin introuvable", "path not found")
     if deny_exec and p.is_file() and p.suffix.lower() in _DENIED_OPEN_EXTS:
-        return None, f"executable extension blocked: {p.suffix.lower()}"
+        return None, tr(f"extension exécutable refusée : {p.suffix.lower()}", f"executable extension refused: {p.suffix.lower()}")
     return p, ""
 
 def member_path_safe(member: str) -> bool:

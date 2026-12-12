@@ -83,7 +83,7 @@ export async function mount(root) {
       if (q && !blob.includes(q)) continue;
       shown++;
       const statusBadge = !r.ok
-        ? `<span class="pill err">err</span>`
+        ? `<span class="pill err">${esc(t("rrStatusErr"))}</span>`
         : r.dirty
           ? `<span class="pill dirty">dirty</span>`
           : `<span class="pill clean">clean</span>`;
