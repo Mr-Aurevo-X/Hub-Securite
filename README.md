@@ -26,7 +26,8 @@ A local security toolbox for Windows: who locks or owns a file, which certificat
 Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest):
 
 - **`Hub-Securite-Setup-<version>.exe`**: the installer. It asks for administrator rights, installs to `C:\Program Files\Hub-Securite\` and adds a Start menu shortcut (desktop shortcut optional). Uninstall it from Windows Settings › Apps. To update, run the newer installer: a running copy is closed first and your settings are kept.
-- **`Launch-Hub-Securite.zip`**: the portable version. Unzip it and run `Launch-Hub-Securite.exe`. ⚠️ The app runs as administrator: from a folder your account can change, any program running as you could tamper with it and gain administrator rights. **Prefer the installer** (see [SECURITY.md](SECURITY.md)).
+
+Only the installer is published. Releases up to v2.0.6 also carried a portable `Launch-Hub-Securite.zip`; you can still build one from source (below). ⚠️ The app runs as administrator: a copy kept in a folder your account can change could be tampered with by any program running as you, which would then gain administrator rights. **Use the installer** (see [SECURITY.md](SECURITY.md)).
 
 Check the download against the SHA-256 published with the release:
 

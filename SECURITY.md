@@ -96,6 +96,7 @@ the SmartScreen warning on unsigned builds.
 ## Use the installer
 
 The app runs with administrator rights, so every file it loads must sit in a folder that only
-administrators can change. **Use the installer.** The portable zip runs from wherever you unzip
-it, usually a folder that any program running under your account can change: such a program
-could alter the app's files and gain administrator rights the next time you start it.
+administrators can change. **Use the installer**: it is the only file published. A copy built
+from source (or an old portable zip, up to v2.0.6) runs from wherever you put it, usually a
+folder that any program running under your account can change: such a program could alter the
+app's files and gain administrator rights the next time you start it.
