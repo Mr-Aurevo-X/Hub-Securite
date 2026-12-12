@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Mr-Aurevo-X -->
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="__WINAUDIT_LANG__">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>WinAudit - Rapport</title>
+<title>{{t:reportTitle}}</title>
 <style>
 :root{--bg:#0b0b0d;--surface:#141416;--surface2:#1c1c20;--border:#303848;--fg:#f0f0f2;--muted:#9a9aa3;--accent:#e03545;--danger:#e03545;--warn:#e0a84a;--ok:#5a9e72;--high:#fb923c}
 *{box-sizing:border-box}
@@ -43,50 +43,51 @@ th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase}
 <header>
   <div>
     <div class="brand">Win<span>Audit</span> Pro</div>
-    <div class="sub">Rapport lecture seule - heuristique locale (pas un antivirus)</div>
+    <div class="sub">{{t:reportSubtitle}}</div>
   </div>
   <div class="score-pill">
     <div class="n" id="scoreNum">-</div>
-    <div class="l" id="scoreLbl">Score</div>
+    <div class="l" id="scoreLbl">{{t:score}}</div>
   </div>
 </header>
 <main>
   <div class="grid">
-    <div class="card"><h2>Severite</h2><canvas id="sevChart" height="180"></canvas></div>
-    <div class="card"><h2>Categories</h2><canvas id="catChart" height="180"></canvas></div>
+    <div class="card"><h2>{{t:severity}}</h2><canvas id="sevChart" height="180"></canvas></div>
+    <div class="card"><h2>{{t:categories}}</h2><canvas id="catChart" height="180"></canvas></div>
   </div>
-  <div class="card"><h2>Depuis le dernier scan</h2><p id="diff" style="color:var(--muted);margin:0"></p></div>
-  <div class="card"><h2>Checklist espionnage</h2><div id="checklist"></div></div>
-  <div class="card"><h2>Chaines deduites</h2><div id="chains"></div></div>
-  <div class="card"><h2>Connexions reseau (extrait)</h2>
-    <table><thead><tr><th>Dir.</th><th>Processus</th><th>Local</th><th>Distant</th><th>Estimation</th><th>Risque</th></tr></thead>
+  <div class="card"><h2>{{t:sinceLastScan}}</h2><p id="diff" style="color:var(--muted);margin:0"></p></div>
+  <div class="card"><h2>{{t:spyChecklist}}</h2><div id="checklist"></div></div>
+  <div class="card"><h2>{{t:chainsDeduced}}</h2><div id="chains"></div></div>
+  <div class="card"><h2>{{t:connections}}</h2>
+    <table><thead><tr><th>{{t:colDir}}</th><th>{{t:colProcess}}</th><th>{{t:colLocal}}</th><th>{{t:colRemote}}</th><th>{{t:colEstimate}}</th><th>{{t:colRisk}}</th></tr></thead>
     <tbody id="connections"></tbody></table>
   </div>
-  <div class="card"><h2>Findings</h2>
-    <table><thead><tr><th>Severite</th><th>Cat.</th><th>Titre</th><th>Chemin</th><th>SHA256</th></tr></thead>
+  <div class="card"><h2>{{t:findings}}</h2>
+    <table><thead><tr><th>{{t:colSeverity}}</th><th>{{t:colCategory}}</th><th>{{t:colTitle}}</th><th>{{t:colPath}}</th><th>SHA256</th></tr></thead>
     <tbody id="findings"></tbody></table>
   </div>
 </main>
-<p class="disclaimer">WinAudit n'est pas un EDR. Les deductions sont heuristiques - verifiez avant toute action manuelle.<br/>Genere localement — aucune collecte Mr-Aurevo-X. (EN: local report, no collection.)<br/>&copy; 2026 Mr-Aurevo-X</p>
+<p class="disclaimer">{{t:disclaimer}}<br/>{{t:generatedLocally}} — {{t:noCollection}}.<br/>&copy; 2026 Mr-Aurevo-X</p>
 <script src="vendor/chart.umd.min.js"></script>
 <script>
 function escapeHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function escapeAttr(s){return escapeHtml(s).replace(/'/g,'&#39;');}
+const T = /*__WINAUDIT_I18N__*/;
 const DATA = /*__WINAUDIT_DATA__*/;
 const sevColors={Critical:'#f87171',High:'#fb923c',Medium:'#fbbf24',Low:'#2dd4a8',Info:'#8c96a8'};
 document.getElementById('scoreNum').textContent=DATA.Score.Score;
-document.getElementById('scoreLbl').textContent=DATA.Score.Label+' / 100';
-document.getElementById('diff').textContent=(DATA.Diff&&DATA.Diff.Summary)?DATA.Diff.Summary:'Premier scan / pas de baseline.';
+document.getElementById('scoreLbl').textContent=((T.labels&&T.labels[DATA.Score.Label])||DATA.Score.Label)+' / 100';
+document.getElementById('diff').textContent=(DATA.Diff&&DATA.Diff.Summary)?DATA.Diff.Summary:T.noBaseline;
 const ck=document.getElementById('checklist');
 if(DATA.Checklist){
   ck.innerHTML='<p><strong>'+escapeHtml(DATA.Checklist.Verdict)+'</strong></p>';
   (DATA.Checklist.Items||[]).forEach(it=>{
     const d=document.createElement('div');d.className='chain';
     const sevCls=it.Status==='OK'?'Low':(it.Status==='Critique'?'Critical':'Medium');
-    d.innerHTML='<h3><span class="sev sev-'+escapeAttr(sevCls)+'">'+escapeHtml(it.Status)+'</span> '+escapeHtml(it.Question)+'</h3><p>'+escapeHtml(it.Detail||'')+'</p>';
+    d.innerHTML='<h3><span class="sev sev-'+escapeAttr(sevCls)+'">'+escapeHtml((T.status&&T.status[it.Status])||it.Status)+'</span> '+escapeHtml(it.Question)+'</h3><p>'+escapeHtml(it.Detail||'')+'</p>';
     ck.appendChild(d);
   });
-} else ck.innerHTML='<p style="color:#8c96a8">Checklist indisponible.</p>';
+} else ck.innerHTML='<p style="color:#8c96a8">'+escapeHtml(T.noChecklist)+'</p>';
 const by=DATA.Score.BySeverity||{};
 new Chart(document.getElementById('sevChart'),{type:'doughnut',data:{labels:Object.keys(by),datasets:[{data:Object.values(by),backgroundColor:Object.keys(by).map(k=>sevColors[k]||'#666'),borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#8c96a8'}}},cutout:'62%'}});
 const cats=(DATA.CategoryStats||[]).slice(0,8);
@@ -97,7 +98,7 @@ const ch=document.getElementById('chains');
   d.innerHTML='<h3><span class="sev sev-'+escapeAttr(c.Severity)+'">'+escapeHtml(c.Severity)+'</span> '+escapeHtml(c.Title)+' <small style="color:#8c96a8">('+escapeHtml(c.Confidence)+'%)</small></h3><p>'+escapeHtml(c.Narrative)+'</p>'+(c.InvestigateHints||[]).map(h=>'<div class="hint">-&gt; '+escapeHtml(h)+'</div>').join('');
   ch.appendChild(d);
 });
-if(!(DATA.Chains||[]).length) ch.innerHTML='<p style="color:#8c96a8">Aucune chaine correlee.</p>';
+if(!(DATA.Chains||[]).length) ch.innerHTML='<p style="color:#8c96a8">'+escapeHtml(T.noChains)+'</p>';
 const riskOrder={Critical:0,High:1,Medium:2,Low:3,Info:4};
 const ctb=document.getElementById('connections');
 const conns=(DATA.Connections||[]).slice().sort((a,b)=>(riskOrder[a.Risk]-riskOrder[b.Risk])).slice(0,80);
@@ -109,7 +110,7 @@ conns.forEach(c=>{
   tr.innerHTML='<td>'+escapeHtml(dir)+'</td><td>'+escapeHtml(c.ProcessName)+'</td><td class="path">'+escapeHtml(local)+'</td><td class="path">'+escapeHtml(remote)+'</td><td>'+escapeHtml(c.Estimate||'')+'</td><td><span class="sev sev-'+escapeAttr(c.Risk||'Info')+'">'+escapeHtml(c.Risk||'')+'</span></td>';
   ctb.appendChild(tr);
 });
-if(!conns.length) ctb.innerHTML='<tr><td colspan="6" style="color:#8c96a8">Aucune connexion.</td></tr>';
+if(!conns.length) ctb.innerHTML='<tr><td colspan="6" style="color:#8c96a8">'+escapeHtml(T.noConnections)+'</td></tr>';
 const tb=document.getElementById('findings');
 const order={Critical:0,High:1,Medium:2,Low:3,Info:4};
 (DATA.Findings||[]).slice().sort((a,b)=>(order[a.Severity]-order[b.Severity])).forEach(f=>{

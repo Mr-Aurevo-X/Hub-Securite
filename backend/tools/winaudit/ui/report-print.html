@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Mr-Aurevo-X -->
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="__WINAUDIT_LANG__">
 <head>
 <meta charset="utf-8"/>
-<title>WinAudit - Rapport A4</title>
+<title>{{t:printTitle}}</title>
 <style>
 @page { size: A4; margin: 14mm 12mm; }
 :root {
@@ -98,43 +98,42 @@ th { color: var(--muted); font-weight: 600; font-size: 8pt; text-transform: uppe
 </head>
 <body>
 <div class="toolbar">
-  <button onclick="window.print()">Imprimer / PDF A4</button>
-  <span style="color:#5a6474;font-size:12px">Optimise pour format A4 — Ctrl+P</span>
+  <button onclick="window.print()">{{t:printButton}}</button>
+  <span style="color:#5a6474;font-size:12px">{{t:printHint}} — Ctrl+P</span>
 </div>
 <div class="sheet">
   <header>
     <div>
       <div class="brand">Win<span>Audit</span> Pro</div>
-      <div style="color:var(--muted);font-size:9pt">Rapport A4 — lecture seule, heuristique locale</div>
+      <div style="color:var(--muted);font-size:9pt">{{t:printReport}} — {{t:printReadOnly}}</div>
     </div>
     <div class="meta">
       <div class="score" id="scoreNum">-</div>
-      <div id="scoreLbl">Score</div>
+      <div id="scoreLbl">{{t:score}}</div>
       <div id="when" style="margin-top:4px"></div>
       <div id="host"></div>
     </div>
   </header>
 
-  <h2>Checklist espionnage</h2>
+  <h2>{{t:spyChecklist}}</h2>
   <p class="verdict" id="verdict"></p>
   <ul class="check" id="checklist"></ul>
 
-  <h2>Chaines prioritaires</h2>
+  <h2>{{t:chainsPriority}}</h2>
   <div id="chains"></div>
 
-  <h2>Top findings</h2>
+  <h2>{{t:topFindings}}</h2>
   <table>
-    <thead><tr><th>Sev.</th><th>Cat.</th><th>Titre</th><th>Chemin / preuve</th></tr></thead>
+    <thead><tr><th>{{t:colSev}}</th><th>{{t:colCategory}}</th><th>{{t:colTitle}}</th><th>{{t:colProof}}</th></tr></thead>
     <tbody id="findings"></tbody>
   </table>
 
-  <h2>Diff baseline</h2>
+  <h2>{{t:baselineDiff}}</h2>
   <p id="diff" style="color:var(--muted);margin:0"></p>
 
   <p class="foot">
-    WinAudit n'est pas un antivirus/EDR. Verifiez chaque signal avant toute action manuelle.
-    Genere localement — aucune collecte Mr-Aurevo-X ; aucun envoi de resultats.
-    (EN: Local report — no Mr-Aurevo-X collection; results stay on this PC.)
+    {{t:printDisclaimer}}
+    {{t:generatedLocally}} — {{t:noCollectionNoUpload}}.
     &copy; 2026 Mr-Aurevo-X
   </p>
 </div>
@@ -144,20 +143,21 @@ function escapeHtml(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function escapeAttr(s) { return escapeHtml(s).replace(/'/g, '&#39;'); }
+const T = /*__WINAUDIT_I18N__*/;
 const DATA = /*__WINAUDIT_DATA__*/;
 const sevOrder = { Critical:0, High:1, Medium:2, Low:3, Info:4 };
 document.getElementById('scoreNum').textContent = DATA.Score.Score;
-document.getElementById('scoreLbl').textContent = DATA.Score.Label + ' / 100';
+document.getElementById('scoreLbl').textContent = ((T.labels && T.labels[DATA.Score.Label]) || DATA.Score.Label) + ' / 100';
 document.getElementById('when').textContent = DATA.GeneratedAt || '';
 document.getElementById('host').textContent = (DATA.ComputerName || '') + ' / ' + (DATA.UserName || '');
-document.getElementById('diff').textContent = (DATA.Diff && DATA.Diff.Summary) ? DATA.Diff.Summary : 'Premier scan / pas de baseline.';
+document.getElementById('diff').textContent = (DATA.Diff && DATA.Diff.Summary) ? DATA.Diff.Summary : T.noBaseline;
 
 const ck = document.getElementById('checklist');
 if (DATA.Checklist) {
   document.getElementById('verdict').textContent = DATA.Checklist.Verdict || '';
   (DATA.Checklist.Items || []).forEach(it => {
     const li = document.createElement('li');
-    li.innerHTML = '<strong>[' + escapeHtml(it.Status) + ']</strong> ' + escapeHtml(it.Question) +
+    li.innerHTML = '<strong>[' + escapeHtml((T.status && T.status[it.Status]) || it.Status) + ']</strong> ' + escapeHtml(it.Question) +
       (it.Detail ? ' — <span style="color:#5a6474">' + escapeHtml(it.Detail) + '</span>' : '');
     ck.appendChild(li);
   });
@@ -173,7 +173,7 @@ const ch = document.getElementById('chains');
   ch.appendChild(d);
 });
 if (!(DATA.Chains || []).length) {
-  ch.innerHTML = '<p style="color:#5a6474">Aucune chaine deduite.</p>';
+  ch.innerHTML = '<p style="color:#5a6474">' + escapeHtml(T.noChainsPrint) + '</p>';
 }
 
 const tb = document.getElementById('findings');

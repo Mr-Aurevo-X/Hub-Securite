@@ -7,7 +7,8 @@
 function Get-AuditFindingFingerprint {
     param($Finding)
     $path = if ($Finding.Path) { [string]$Finding.Path } else { '' }
-    $title = if ($Finding.Title) { [string]$Finding.Title } else { '' }
+    # French title even for an English scan, so baselines compare across languages.
+    $title = if ($Finding.Title) { Get-AuditFrText ([string]$Finding.Title) } else { '' }
     $cat = if ($Finding.Category) { [string]$Finding.Category } else { '' }
     $sev = if ($Finding.Severity) { [string]$Finding.Severity } else { '' }
     return ("{0}|{1}|{2}|{3}" -f $cat, $sev, $title, $path).ToLowerInvariant()
@@ -91,7 +92,7 @@ function Compare-AuditBaseline {
             NewConnections     = @()
             NewFindingCount    = 0
             NewConnectionCount = 0
-            Summary            = 'Premier scan - aucune baseline precedente.'
+            Summary            = (L 'Premier scan - aucune baseline precedente.' 'First scan - no previous baseline.')
         }
     }
 
@@ -108,10 +109,10 @@ function Compare-AuditBaseline {
     })
 
     $summary = if ($newFindings.Count -eq 0 -and $newConns.Count -eq 0) {
-        'Aucun nouvel element depuis le dernier scan.'
+        (L 'Aucun nouvel element depuis le dernier scan.' 'Nothing new since the last scan.')
     }
     else {
-        ("+{0} finding(s), +{1} connexion(s) depuis {2}" -f $newFindings.Count, $newConns.Count, $PreviousBaseline.GeneratedAt)
+        ((L '+{0} finding(s), +{1} connexion(s) depuis {2}' '+{0} finding(s), +{1} connection(s) since {2}') -f $newFindings.Count, $newConns.Count, $PreviousBaseline.GeneratedAt)
     }
 
     [pscustomobject]@{

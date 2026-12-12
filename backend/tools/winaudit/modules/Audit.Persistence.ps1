@@ -29,12 +29,12 @@ function Get-AuditRunKeyFindings {
                     if ($sig.Signed -and -not $susPath) { continue }
                 }
                 $sev = 'Low'
-                $why = "Entree de demarrage automatique ($k)."
-                if ($susPath) { $sev = 'High'; $why = 'Chemin dans Temp/AppData/Downloads - persistence suspecte.' }
-                if (-not $sig.Signed) { if ($sev -eq 'Low') { $sev = 'Medium' }; $why += ' Binaire non signe / introuvable.' }
+                $why = (L "Entree de demarrage automatique ($k)." "Automatic startup entry ($k).")
+                if ($susPath) { $sev = 'High'; $why = (L 'Chemin dans Temp/AppData/Downloads - persistence suspecte.' 'Path in Temp/AppData/Downloads - suspicious persistence.') }
+                if (-not $sig.Signed) { if ($sev -eq 'Low') { $sev = 'Medium' }; $why += (L ' Binaire non signe / introuvable.' ' Unsigned / missing binary.') }
                 if ($val -match '(?i)powershell|wscript|cscript|mshta|cmd\.exe|/c |bypass|-enc') {
                     $sev = 'Critical'
-                    $why = 'Commande d''interpreteur / encodee au demarrage.'
+                    $why = (L 'Commande d''interpreteur / encodee au demarrage.' 'Interpreter / encoded command at startup.')
                 }
                 $findings.Add((New-AuditFinding -Category 'Startup' -Severity $sev -Title "Run: $($p.Name)" `
                     -Detail $val -Path $sig.Path -Evidence $k -WhySuspicious $why `
@@ -71,10 +71,10 @@ function Get-AuditStartupFolderFindings {
                 if ($sig.Signed) { return }
             }
             $sev = 'Low'
-            $why = 'Raccourci / fichier dans le dossier Startup.'
-            if (Test-AuditSuspiciousPath $sig.Path) { $sev = 'High'; $why = 'Cible Startup dans un dossier utilisateur sensible.' }
+            $why = (L 'Raccourci / fichier dans le dossier Startup.' 'Shortcut / file in the Startup folder.')
+            if (Test-AuditSuspiciousPath $sig.Path) { $sev = 'High'; $why = (L 'Cible Startup dans un dossier utilisateur sensible.' 'Startup target in a sensitive user folder.') }
             if (-not $sig.Signed) { $sev = 'Medium' }
-            if ($args -match '(?i)powershell|hidden|bypass|-enc|http') { $sev = 'Critical'; $why = 'Arguments Startup suspects.' }
+            if ($args -match '(?i)powershell|hidden|bypass|-enc|http') { $sev = 'Critical'; $why = (L 'Arguments Startup suspects.' 'Suspicious Startup arguments.') }
             $findings.Add((New-AuditFinding -Category 'Startup' -Severity $sev -Title "Startup: $($_.Name)" `
                 -Detail ("Target={0} Args={1}" -f $target, $args) -Path $sig.Path -Evidence $_.FullName `
                 -WhySuspicious $why))
@@ -93,7 +93,7 @@ function Get-AuditScheduledTaskFindings {
     $i = 0
     foreach ($t in $tasks) {
         $i++
-        if ($i % 40 -eq 0) { Write-AuditProgress -Phase 'Persistence' -Percent 25 -Detail "Taches: $($t.TaskName)" }
+        if ($i % 40 -eq 0) { Write-AuditProgress -Phase 'Persistence' -Percent 25 -Detail (L "Taches: $($t.TaskName)" "Tasks: $($t.TaskName)") }
         $taskPath = $t.TaskPath + $t.TaskName
         if ($taskPath -match '\\Microsoft\\' -or $taskPath -match '\\Windows\\') {
             # still inspect odd actions
@@ -114,13 +114,13 @@ function Get-AuditScheduledTaskFindings {
                 if (-not $sus -and -not $lol -and $sig.Signed -and (Test-AuditAllowed -Path $sig.Path)) { continue }
 
                 $sev = 'Low'
-                $why = 'Tache planifiee hors profil Microsoft classique ou chemin inhabituel.'
-                if ($sus) { $sev = 'High'; $why = 'Action de tache depuis Temp/AppData/Downloads.' }
-                if ($lol) { $sev = 'Critical'; $why = 'Action de tache avec LOLBin / script encode.' }
+                $why = (L 'Tache planifiee hors profil Microsoft classique ou chemin inhabituel.' 'Scheduled task outside the usual Microsoft profile or with an unusual path.')
+                if ($sus) { $sev = 'High'; $why = (L 'Action de tache depuis Temp/AppData/Downloads.' 'Task action from Temp/AppData/Downloads.') }
+                if ($lol) { $sev = 'Critical'; $why = (L 'Action de tache avec LOLBin / script encode.' 'Task action with a LOLBin / encoded script.') }
                 if (-not $sig.Signed -and -not $msTask) { if ($sev -eq 'Low') { $sev = 'Medium' } }
 
                 $findings.Add((New-AuditFinding -Category 'ScheduledTask' -Severity $sev `
-                    -Title "Tache: $($t.TaskName)" `
+                    -Title (L "Tache: $($t.TaskName)" "Task: $($t.TaskName)") `
                     -Detail $full -Path $sig.Path -Evidence $taskPath `
                     -WhySuspicious $why `
                     -Meta @{ TaskPath = $taskPath; LastRun = [string]$info.LastRunTime }))
@@ -148,9 +148,9 @@ function Get-AuditServiceFindings {
         if ((Test-AuditAllowed -Path $sig.Path) -and $sig.Signed -and -not $sus) { continue }
 
         $sev = 'Low'
-        $why = 'Service hors emplacements systeme classiques ou signature douteuse.'
-        if ($sus) { $sev = 'High'; $why = 'Binaire de service dans un dossier utilisateur / temp.' }
-        if (-not $sig.Signed) { if ($sev -eq 'Low') { $sev = 'Medium' }; $why += ' Non signe.' }
+        $why = (L 'Service hors emplacements systeme classiques ou signature douteuse.' 'Service outside the usual system locations or with a questionable signature.')
+        if ($sus) { $sev = 'High'; $why = (L 'Binaire de service dans un dossier utilisateur / temp.' 'Service binary in a user / temp folder.') }
+        if (-not $sig.Signed) { if ($sev -eq 'Low') { $sev = 'Medium' }; $why += (L ' Non signe.' ' Unsigned.') }
         if ($s.StartMode -eq 'Auto' -and $sus) { $sev = 'Critical' }
 
         $findings.Add((New-AuditFinding -Category 'Service' -Severity $sev `
@@ -183,21 +183,21 @@ function Get-AuditWmiPersistenceFindings {
             $findings.Add((New-AuditFinding -Category 'WMI' -Severity $sev `
                 -Title "WMI Consumer: $name" `
                 -Detail $cmd -Path $cmd -Evidence 'root\subscription' `
-                -WhySuspicious 'Abonnement WMI - persistence furtive possible.'))
+                -WhySuspicious (L 'Abonnement WMI - persistence furtive possible.' 'WMI subscription - possible stealthy persistence.')))
         }
         foreach ($b in @($bindings)) {
             $findings.Add((New-AuditFinding -Category 'WMI' -Severity 'Medium' `
                 -Title 'WMI Filter-Consumer Binding' `
                 -Detail ([string]$b.Filter + ' -> ' + [string]$b.Consumer) `
                 -Evidence 'root\subscription' `
-                -WhySuspicious 'Liaison WMI active (verifier legitimite).'))
+                -WhySuspicious (L 'Liaison WMI active (verifier legitimite).' 'Active WMI binding (check legitimacy).')))
         }
         foreach ($f in @($filters)) {
             if ([string]$f.Name -match '(?i)BVTFilter|SCM Event') { continue }
             $findings.Add((New-AuditFinding -Category 'WMI' -Severity 'Low' `
                 -Title "WMI Filter: $($f.Name)" `
                 -Detail ([string]$f.Query) -Evidence 'root\subscription' `
-                -WhySuspicious 'Filtre d''evenement WMI present.'))
+                -WhySuspicious (L 'Filtre d''evenement WMI present.' 'WMI event filter present.')))
         }
     }
     catch { }
@@ -215,7 +215,7 @@ function Get-AuditIfeoFindings {
                 $findings.Add((New-AuditFinding -Category 'IFEO' -Severity 'Critical' `
                     -Title "IFEO Debugger: $($_.PSChildName)" `
                     -Detail ([string]$dbg) -Path ([string]$dbg) -Evidence $_.PSPath `
-                    -WhySuspicious 'Debugger IFEO - technique classique de hijack de processus.'))
+                    -WhySuspicious (L 'Debugger IFEO - technique classique de hijack de processus.' 'IFEO debugger - classic process hijack technique.')))
             }
         }
         catch { }
@@ -236,9 +236,9 @@ function Get-AuditAppInitFindings {
             $dlls = [string]$item.AppInit_DLLs
             if ($dlls -and $dlls.Trim()) {
                 $findings.Add((New-AuditFinding -Category 'IFEO' -Severity 'Critical' `
-                    -Title 'AppInit_DLLs non vide' `
+                    -Title (L 'AppInit_DLLs non vide' 'AppInit_DLLs not empty') `
                     -Detail $dlls -Path $dlls -Evidence $p `
-                    -WhySuspicious 'Injection DLL globale via AppInit_DLLs.'))
+                    -WhySuspicious (L 'Injection DLL globale via AppInit_DLLs.' 'Global DLL injection via AppInit_DLLs.')))
             }
         }
         catch { }
@@ -256,18 +256,18 @@ function Get-AuditWinlogonFindings {
         $userinit = [string]$w.Userinit
         if ($shell -and $shell -notmatch '(?i)^explorer\.exe\s*$') {
             $findings.Add((New-AuditFinding -Category 'Winlogon' -Severity 'Critical' `
-                -Title 'Winlogon Shell modifie' -Detail $shell -Path $shell -Evidence $p `
-                -WhySuspicious 'Le shell de session n''est pas explorer.exe.'))
+                -Title (L 'Winlogon Shell modifie' 'Winlogon Shell modified') -Detail $shell -Path $shell -Evidence $p `
+                -WhySuspicious (L 'Le shell de session n''est pas explorer.exe.' 'The session shell is not explorer.exe.')))
         }
         if ($userinit -and $userinit -notmatch '(?i)userinit\.exe') {
             $findings.Add((New-AuditFinding -Category 'Winlogon' -Severity 'Critical' `
-                -Title 'Winlogon Userinit inhabituel' -Detail $userinit -Path $userinit -Evidence $p `
-                -WhySuspicious 'Userinit ne pointe pas vers userinit.exe standard.'))
+                -Title (L 'Winlogon Userinit inhabituel' 'Unusual Winlogon Userinit') -Detail $userinit -Path $userinit -Evidence $p `
+                -WhySuspicious (L 'Userinit ne pointe pas vers userinit.exe standard.' 'Userinit does not point to the standard userinit.exe.')))
         }
         elseif ($userinit -match ',') {
             $findings.Add((New-AuditFinding -Category 'Winlogon' -Severity 'High' `
-                -Title 'Winlogon Userinit multi-valeurs' -Detail $userinit -Evidence $p `
-                -WhySuspicious 'Userinit contient plusieurs entrees (souvent persistence).'))
+                -Title (L 'Winlogon Userinit multi-valeurs' 'Winlogon Userinit with multiple values') -Detail $userinit -Evidence $p `
+                -WhySuspicious (L 'Userinit contient plusieurs entrees (souvent persistence).' 'Userinit holds several entries (often persistence).')))
         }
     }
     catch { }
@@ -287,7 +287,7 @@ function Get-AuditBitsFindings {
                 -Title "BITS job: $($j.DisplayName)" `
                 -Detail ("Remote={0} Local={1} State={2}" -f $remote, $local, $j.JobState) `
                 -Path $local -Evidence ([string]$j.JobId) `
-                -WhySuspicious 'Job BITS persistant - parfois utilise pour telecharger / executer du code.'))
+                -WhySuspicious (L 'Job BITS persistant - parfois utilise pour telecharger / executer du code.' 'Persistent BITS job - sometimes used to download / run code.')))
         }
     }
     catch { }
@@ -308,7 +308,7 @@ function Get-AuditLsaFindings {
             if ($text -match '(?i)\\|temp|appdata|\.dll') {
                 $findings.Add((New-AuditFinding -Category 'LSA' -Severity 'High' `
                     -Title "LSA: $name" -Detail $text -Evidence $p `
-                    -WhySuspicious 'Package LSA personnalise - verifier legitimite (auth/security).'))
+                    -WhySuspicious (L 'Package LSA personnalise - verifier legitimite (auth/security).' 'Custom LSA package - check legitimacy (auth/security).')))
             }
         }
     }
@@ -340,9 +340,9 @@ function Get-AuditComFindings {
                         if (Test-AuditAllowed -Path $path) { continue }
                         $sev = if ($path -match '(?i)\\temp\\|\\downloads\\') { 'High' } else { 'Medium' }
                         $findings.Add((New-AuditFinding -Category 'COM' -Severity $sev `
-                            -Title ("COM $sub -> zone sensible") `
+                            -Title (L "COM $sub -> zone sensible" "COM $sub -> sensitive location") `
                             -Detail $path -Path $path -Evidence $k.PSChildName `
-                            -WhySuspicious 'Serveur COM pointant vers Temp/AppData/Downloads - technique de hijack COM classique.' `
+                            -WhySuspicious (L 'Serveur COM pointant vers Temp/AppData/Downloads - technique de hijack COM classique.' 'COM server pointing to Temp/AppData/Downloads - classic COM hijack technique.') `
                             -Meta @{ Clsid = $k.PSChildName; Server = $sub }))
                     }
                     catch { }
@@ -377,7 +377,7 @@ function Get-AuditShellFindings {
                 $findings.Add((New-AuditFinding -Category 'Shell' -Severity 'Low' `
                     -Title ("Shell extension: $name") `
                     -Detail $clsid -Evidence $_.PSPath `
-                    -WhySuspicious 'Extension shell / overlay hors editeurs courants - verifier legitimite.' `
+                    -WhySuspicious (L 'Extension shell / overlay hors editeurs courants - verifier legitimite.' 'Shell extension / overlay from an uncommon publisher - check legitimacy.') `
                     -Meta @{ Name = $name; Clsid = $clsid }))
             }
         }
@@ -387,12 +387,12 @@ function Get-AuditShellFindings {
 }
 
 function Invoke-AuditPersistenceScan {
-    Write-AuditProgress -Phase 'Persistence' -Percent 5 -Detail 'Run keys...'
+    Write-AuditProgress -Phase 'Persistence' -Percent 5 -Detail (L 'Cles Run...' 'Run keys...')
     $all = New-Object System.Collections.Generic.List[object]
     foreach ($f in @(Get-AuditRunKeyFindings)) { $all.Add($f) }
-    Write-AuditProgress -Phase 'Persistence' -Percent 12 -Detail 'Startup folders...'
+    Write-AuditProgress -Phase 'Persistence' -Percent 12 -Detail (L 'Dossiers Startup...' 'Startup folders...')
     foreach ($f in @(Get-AuditStartupFolderFindings)) { $all.Add($f) }
-    Write-AuditProgress -Phase 'Persistence' -Percent 20 -Detail 'Scheduled tasks...'
+    Write-AuditProgress -Phase 'Persistence' -Percent 20 -Detail (L 'Taches planifiees...' 'Scheduled tasks...')
     foreach ($f in @(Get-AuditScheduledTaskFindings)) { $all.Add($f) }
     Write-AuditProgress -Phase 'Persistence' -Percent 40 -Detail 'Services...'
     foreach ($f in @(Get-AuditServiceFindings)) { $all.Add($f) }
@@ -408,6 +408,6 @@ function Invoke-AuditPersistenceScan {
     Write-AuditProgress -Phase 'Persistence' -Percent 82 -Detail 'COM / Shell...'
     foreach ($f in @(Get-AuditComFindings)) { $all.Add($f) }
     foreach ($f in @(Get-AuditShellFindings)) { $all.Add($f) }
-    Write-AuditProgress -Phase 'Persistence' -Percent 90 -Detail 'Persistence OK'
+    Write-AuditProgress -Phase 'Persistence' -Percent 90 -Detail (L 'Persistence OK' 'Persistence OK')
     return $all
 }

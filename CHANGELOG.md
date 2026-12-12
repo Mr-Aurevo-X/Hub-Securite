@@ -7,6 +7,10 @@
 - Security: system tools (PowerShell, icacls, takeown, cmd, taskkill…) start from their full System32 path, and PowerShell loads only the modules that ship with Windows.
 - Security: the FileGuard path reaches PowerShell as data, never as code; take ownership refuses every system folder (Windows, Program Files, ProgramData, drive roots, `C:\Users`).
 - Security: the local metrics server needs a key created at each start; WinAudit opens only report files; the built app only loads its own bundled interface.
+- Security: WinAudit's NetMap button only starts a launcher installed under Program Files, never one found in a folder any user can write to.
+- Security: the app is now built as a folder instead of a single self-extracting exe, so it no longer unpacks code into `%TEMP%`. The installer always installs it under `C:\Program Files\Hub-Securite\` and removes an older copy installed in another folder (settings are kept). The portable zip stays available, with a warning: prefer the installer.
+- The whole app is available in French and English: every screen, message, WinAudit finding and report, About, legal texts and the donation dialog. A test keeps both languages in step.
+- CertView shows certificate expiry as a date in the chosen language.
 - About shows the version, the GPL notice, the source code link and the absence of warranty; the privacy text lists every connection (GitHub check, WinAudit reverse DNS, RepoRadar fetch) and the WinAudit data folder.
 - The donation dialog shows the donation terms and notes that XRP needs no destination tag and XLM no memo.
 - The release check identifies the app in its User-Agent.

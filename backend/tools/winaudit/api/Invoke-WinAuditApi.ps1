@@ -120,6 +120,8 @@ try {
     $action = [string]$req.action
     $p = $req.payload
     if (-not $p) { $p = [pscustomobject]@{} }
+    # Language of every user-visible text of this request: payload.lang = 'fr' | 'en' (default fr).
+    Set-AuditLang ([string]$p.lang)
 
     switch ($action) {
         'ping' {
@@ -135,7 +137,7 @@ try {
         }
 
         'runScan' {
-            Write-AuditScanProgressFile -Path $progressPath -Percent 0 -Phase 'Persistence' -Detail 'Demarrage...' -Done $false
+            Write-AuditScanProgressFile -Path $progressPath -Percent 0 -Phase 'Persistence' -Detail (L 'Demarrage...' 'Starting...') -Done $false
             Enable-ScanProgressCallback
             try {
                 $result = Invoke-WinAuditFullScan -Root $Global:WinAuditRoot -LogsDir $logsDir
@@ -164,7 +166,7 @@ try {
 
         'getLastResult' {
             $r = Import-LastResult
-            if (-not $r) { Fail 'Aucun scan precedent.'; return }
+            if (-not $r) { Fail (L 'Aucun scan precedent.' 'No previous scan.'); return }
             Ok @{ result = $r }
         }
 
@@ -184,14 +186,14 @@ try {
 
         'exportReport' {
             $r = Import-LastResult
-            if (-not $r) { Fail 'Aucun scan a exporter.'; return }
+            if (-not $r) { Fail (L 'Aucun scan a exporter.' 'No scan to export.'); return }
             $paths = Export-AuditReport -LogsDir $logsDir -Result $r
             Ok @{ Json = $paths.Json; Txt = $paths.Txt; Html = $paths.Html }
         }
 
         'exportPrint' {
             $r = Import-LastResult
-            if (-not $r) { Fail 'Aucun scan a exporter.'; return }
+            if (-not $r) { Fail (L 'Aucun scan a exporter.' 'No scan to export.'); return }
             $path = Export-AuditPrintReport -LogsDir $logsDir -Result $r
             Ok @{ Html = $path }
         }
@@ -208,7 +210,7 @@ try {
         }
 
         default {
-            Fail "Action inconnue: $action"
+            Fail (L "Action inconnue: $action" "Unknown action: $action")
         }
     }
 }

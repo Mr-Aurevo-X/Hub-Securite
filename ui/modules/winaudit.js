@@ -39,6 +39,17 @@ function scoreLabel(l) {
   return map[l] ? t(map[l]) : (l || t("waHealthLabel"));
 }
 
+// Scan phases arrive as fixed ids from the engine (never translated there).
+const PHASE_KEYS = {
+  Persistence: "waPhasePersistence", Runtime: "waPhaseRuntime", Reseau: "waPhaseReseau",
+  Devices: "waPhaseDevices", Accounts: "waPhaseAccounts", Traces: "waPhaseTraces",
+  Surface: "waPhaseSurface", Deduction: "waPhaseDeduction", Termine: "waPhaseTermine",
+  Erreur: "waPhaseErreur", Annule: "waPhaseAnnule",
+};
+function phaseLabel(p) {
+  return PHASE_KEYS[p] ? t(PHASE_KEYS[p]) : p || "";
+}
+
 function sevLabel(s) {
   const map = { Critical: "waSevCritical", High: "waSevHigh", Medium: "waSevMedium", Low: "waSevLow", Info: "waSevInfo" };
   return map[s] ? t(map[s]) : s || "";
@@ -690,7 +701,7 @@ export async function mount(root) {
           timeoutMs:  600000,
           onTick: ({ percent, phase, detail }) => {
             const pct = Math.max(percent || 0, 2);
-            setProgress(pct, t("waScanProgress", { pct, phase: phase || "", detail: detail ? " \u2014 " + detail : "" }));
+            setProgress(pct, t("waScanProgress", { pct, phase: phaseLabel(phase), detail: detail ? " \u2014 " + detail : "" }));
           },
         }
       );

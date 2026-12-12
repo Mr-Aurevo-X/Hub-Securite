@@ -46,9 +46,9 @@ function Get-AuditPortEstimate {
         9418 = 'Git'
     }
     if ($map.ContainsKey($Port)) { return $map[$Port] }
-    if ($Port -ge 49152) { return 'Port ephemere / dynamique' }
-    if ($Direction -eq 'Listen' -and $Port -lt 1024) { return 'Service systeme (port privilegie)' }
-    return 'Service inconnu / custom'
+    if ($Port -ge 49152) { return (L 'Port ephemere / dynamique' 'Ephemeral / dynamic port') }
+    if ($Direction -eq 'Listen' -and $Port -lt 1024) { return (L 'Service systeme (port privilegie)' 'System service (privileged port)') }
+    return (L 'Service inconnu / custom' 'Unknown / custom service')
 }
 
 function Get-AuditReverseDns {
@@ -98,31 +98,31 @@ function Get-AuditConnectionRisk {
     $remoteTool = Test-AuditRemoteAccessProcess $ProcessName $Path
     if ($remoteTool) {
         $risk = 'High'
-        $reasons.Add("Outil d'acces distant detecte: $remoteTool")
+        $reasons.Add((L "Outil d'acces distant detecte: $remoteTool" "Remote access tool detected: $remoteTool"))
     }
     if (Test-AuditSuspiciousPath $Path) {
         $risk = 'High'
-        $reasons.Add('Executable en zone sensible (Temp/AppData/Downloads)')
+        $reasons.Add((L 'Executable en zone sensible (Temp/AppData/Downloads)' 'Executable in a sensitive location (Temp/AppData/Downloads)'))
     }
     if ($Direction -eq 'Listen') {
         if ($LocalAddress -in @('0.0.0.0','::','*') -or $LocalAddress -match '^0\.0\.0\.0') {
             if ($risk -eq 'Info') { $risk = 'Medium' }
-            $reasons.Add('Ecoute sur toutes les interfaces')
+            $reasons.Add((L 'Ecoute sur toutes les interfaces' 'Listening on all interfaces'))
         }
         if ($LocalPort -in @(4444,5555,6666,1337,31337,5900,5901,3389)) {
             $risk = 'High'
-            $reasons.Add("Port d'ecoute sensible: $LocalPort ($Estimate)")
+            $reasons.Add((L "Port d'ecoute sensible: $LocalPort ($Estimate)" "Sensitive listening port: $LocalPort ($Estimate)"))
         }
     }
     else {
         if (-not (Test-AuditPrivateIp $RemoteAddress)) {
             if ($RemotePort -in @(4444,5555,6666,1337,31337)) {
                 $risk = 'Critical'
-                $reasons.Add("Port distant typique RAT: $RemotePort")
+                $reasons.Add((L "Port distant typique RAT: $RemotePort" "Remote port typical of RATs: $RemotePort"))
             }
             elseif ($Estimate -match '\?' -and $risk -eq 'Info') {
                 $risk = 'Low'
-                $reasons.Add('Port / service peu courant')
+                $reasons.Add((L 'Port / service peu courant' 'Uncommon port / service'))
             }
         }
     }
@@ -130,7 +130,7 @@ function Get-AuditConnectionRisk {
         $sig = Get-AuditFileSignature -FilePath $Path
         if (-not $sig.Signed -and $Direction -ne 'Listen') {
             if ($risk -in @('Info','Low')) { $risk = 'Medium' }
-            $reasons.Add('Binaire non signe')
+            $reasons.Add((L 'Binaire non signe' 'Unsigned binary'))
         }
     }
     return @{
@@ -245,14 +245,14 @@ function Get-AuditWifiDnsFindings {
         $profiles = @($profiles | Select-Object -Unique)
         foreach ($p in $profiles) {
             $findings.Add((New-AuditFinding -Category 'Wifi' -Severity 'Info' `
-                -Title "Profil Wi-Fi: $p" `
+                -Title (L "Profil Wi-Fi: $p" "Wi-Fi profile: $p") `
                 -Evidence $p `
-                -WhySuspicious 'Inventaire des reseaux Wi-Fi enregistres - verifier les inconnus.'))
+                -WhySuspicious (L 'Inventaire des reseaux Wi-Fi enregistres - verifier les inconnus.' 'Inventory of saved Wi-Fi networks - check unknown ones.')))
         }
         if ($profiles.Count -gt 15) {
             $findings.Add((New-AuditFinding -Category 'Wifi' -Severity 'Low' `
-                -Title ("Beaucoup de profils Wi-Fi ({0})" -f $profiles.Count) `
-                -WhySuspicious 'Nombre eleve de reseaux memorises - possible hotspot malveillant parmi eux.'))
+                -Title (L "Beaucoup de profils Wi-Fi ($($profiles.Count))" "Many Wi-Fi profiles ($($profiles.Count))") `
+                -WhySuspicious (L 'Nombre eleve de reseaux memorises - possible hotspot malveillant parmi eux.' 'High number of saved networks - a malicious hotspot may be among them.')))
         }
     }
     catch { }
@@ -267,15 +267,15 @@ function Get-AuditWifiDnsFindings {
                     if ($d -in @('127.0.0.1','::1')) { continue }
                     if (Test-AuditPrivateIp $d) {
                         $findings.Add((New-AuditFinding -Category 'Dns' -Severity 'Low' `
-                            -Title "DNS local: $d ($iface)" `
+                            -Title (L "DNS local: $d ($iface)" "Local DNS: $d ($iface)") `
                             -Detail $d -Evidence $iface `
-                            -WhySuspicious 'DNS sur IP privee - router ou filtre local, verifier legitimite.'))
+                            -WhySuspicious (L 'DNS sur IP privee - router ou filtre local, verifier legitimite.' 'DNS on a private IP - router or local filter, check legitimacy.')))
                     }
                     elseif ($d -notmatch '^(8\.8\.|8\.9\.|1\.1\.1\.|1\.0\.0\.|9\.9\.9\.|208\.67\.|75\.75\.|64\.6\.|94\.140\.)') {
                         $findings.Add((New-AuditFinding -Category 'Dns' -Severity 'Medium' `
-                            -Title "DNS public non standard: $d ($iface)" `
+                            -Title (L "DNS public non standard: $d ($iface)" "Non-standard public DNS: $d ($iface)") `
                             -Detail $d -Evidence $iface `
-                            -WhySuspicious 'Serveur DNS inhabituel - risque de detournement de resolution.'))
+                            -WhySuspicious (L 'Serveur DNS inhabituel - risque de detournement de resolution.' 'Unusual DNS server - risk of name resolution hijacking.')))
                     }
                 }
             }
@@ -288,13 +288,13 @@ function Invoke-AuditNetworkScan {
     $findings = New-Object System.Collections.Generic.List[object]
     $script:AuditDnsCache = @{}
 
-    Write-AuditProgress -Phase 'Reseau' -Percent 10 -Detail 'Inventaire TCP/UDP...'
+    Write-AuditProgress -Phase 'Reseau' -Percent 10 -Detail (L 'Inventaire TCP/UDP...' 'TCP/UDP inventory...')
     $connections = @(Get-AuditConnectionInventory)
 
     $browser = @('chrome','msedge','firefox','opera','brave','iexplore','ApplicationFrameHost','SearchApp','Discord','Slack','Teams','OUTLOOK','Spotify','steam','EpicGamesLauncher','Cursor','Code')
     $seenRemoteTools = @{}
 
-    Write-AuditProgress -Phase 'Reseau' -Percent 35 -Detail 'Analyse connexions...'
+    Write-AuditProgress -Phase 'Reseau' -Percent 35 -Detail (L 'Analyse connexions...' 'Analyzing connections...')
     foreach ($c in $connections) {
         if ($c.Protocol -ne 'TCP') { continue }
         $pname = [string]$c.ProcessName
@@ -314,20 +314,20 @@ function Invoke-AuditNetworkScan {
         if ($remoteTool -and -not $seenRemoteTools.ContainsKey($remoteTool)) {
             $seenRemoteTools[$remoteTool] = $true
             $findings.Add((New-AuditFinding -Category 'Surveillance' -Severity 'High' `
-                -Title "Acces distant actif: $remoteTool ($pname)" `
+                -Title (L "Acces distant actif: $remoteTool ($pname)" "Active remote access: $remoteTool ($pname)") `
                 -Detail ("PID={0} Path={1}" -f $owning, $ppath) `
                 -Path $ppath -Evidence $remoteTool `
-                -WhySuspicious 'Logiciel de prise de controle a distance en cours - verifier si vous l''avez installe.' `
+                -WhySuspicious (L 'Logiciel de prise de controle a distance en cours - verifier si vous l''avez installe.' 'Remote control software running - check whether you installed it.') `
                 -Meta @{ ProcessName = $pname; Pid = $owning; Tool = $remoteTool }))
         }
 
         if ($direction -eq 'Listen') {
             if ($ppath -and (Test-AuditSuspiciousPath $ppath) -and -not (Test-AuditAllowed -Path $ppath -ProcessName $pname)) {
                 $findings.Add((New-AuditFinding -Category 'Network' -Severity 'High' `
-                    -Title "Port en ecoute depuis emplacement sensible: $pname" `
+                    -Title (L "Port en ecoute depuis emplacement sensible: $pname" "Listening port from a sensitive location: $pname") `
                     -Detail ("Local={0}:{1} Path={2}" -f $local, $lport, $ppath) `
                     -Path $ppath -Evidence ("PID $owning") `
-                    -WhySuspicious 'Service/processus en ecoute depuis Temp/AppData - possible backdoor.' `
+                    -WhySuspicious (L 'Service/processus en ecoute depuis Temp/AppData - possible backdoor.' 'Service/process listening from Temp/AppData - possible backdoor.') `
                     -Meta @{ ProcessName = $pname; Pid = $owning; Port = $lport }))
             }
             elseif (($local -in @('0.0.0.0','::') -or $local -match '^0\.0\.0\.0') -and
@@ -335,9 +335,9 @@ function Invoke-AuditNetworkScan {
                     -not (Test-AuditAllowed -Path $ppath -ProcessName $pname) -and
                     $ppath -and -not ($ppath -match '(?i)\\windows\\')) {
                 $findings.Add((New-AuditFinding -Category 'Surveillance' -Severity 'Medium' `
-                    -Title "Ecoute toutes interfaces: $pname :$lport" `
+                    -Title (L "Ecoute toutes interfaces: $pname :$lport" "Listening on all interfaces: $pname :$lport") `
                     -Detail ("Estimate={0} Path={1}" -f $estimate, $ppath) `
-                    -WhySuspicious 'Port ouvert sur le reseau local/internet - surface d''attaque.' `
+                    -WhySuspicious (L 'Port ouvert sur le reseau local/internet - surface d''attaque.' 'Port open to the local network/internet - attack surface.') `
                     -Meta @{ ProcessName = $pname; Pid = $owning; Port = $lport }))
             }
             continue
@@ -350,16 +350,16 @@ function Invoke-AuditNetworkScan {
 
         $sev = $risk
         if ($sev -eq 'Info') { $sev = 'Low' }
-        $why = if ($riskReason) { $riskReason } else { 'Connexion sortante vers IP publique.' }
+        $why = if ($riskReason) { $riskReason } else { L 'Connexion sortante vers IP publique.' 'Outbound connection to a public IP.' }
         $findings.Add((New-AuditFinding -Category 'Network' -Severity $sev `
-            -Title ("Sortante: {0} -> {1}:{2} ({3})" -f $pname, $remote, $rport, $estimate) `
+            -Title (L "Sortante: $pname -> $($remote):$rport ($estimate)" "Outbound: $pname -> $($remote):$rport ($estimate)") `
             -Detail ("PID={0} Path={1} DNS={2}" -f $owning, $ppath, $rdns) `
             -Path $ppath -Evidence ("{0}:{1}" -f $remote, $rport) `
             -WhySuspicious $why `
             -Meta @{ ProcessName = $pname; Pid = $owning; Remote = $remote; Port = $rport; Estimate = $estimate }))
     }
 
-    Write-AuditProgress -Phase 'Reseau' -Percent 50 -Detail 'Processus...'
+    Write-AuditProgress -Phase 'Reseau' -Percent 50 -Detail (L 'Processus...' 'Processes...')
     $procMap = @{}
     try {
         Get-Process -ErrorAction SilentlyContinue | ForEach-Object {
@@ -368,7 +368,7 @@ function Invoke-AuditNetworkScan {
     }
     catch { }
 
-    Write-AuditProgress -Phase 'Reseau' -Percent 55 -Detail 'Surveillance process...'
+    Write-AuditProgress -Phase 'Reseau' -Percent 55 -Detail (L 'Processus de surveillance...' 'Surveillance processes...')
     foreach ($kv in @($procMap.GetEnumerator())) {
         $pname = [string]$kv.Value.Name
         $ppath = [string]$kv.Value.Path
@@ -376,10 +376,10 @@ function Invoke-AuditNetworkScan {
         if ($tool -and -not $seenRemoteTools.ContainsKey($tool)) {
             $seenRemoteTools[$tool] = $true
             $findings.Add((New-AuditFinding -Category 'Surveillance' -Severity 'Medium' `
-                -Title "Outil remote-access present: $tool ($pname)" `
+                -Title (L "Outil remote-access present: $tool ($pname)" "Remote-access tool present: $tool ($pname)") `
                 -Detail ("PID={0} Path={1}" -f $kv.Key, $ppath) `
                 -Path $ppath -Evidence $tool `
-                -WhySuspicious 'Processus d''acces distant sans connexion TCP listee - verifier legitimite.' `
+                -WhySuspicious (L 'Processus d''acces distant sans connexion TCP listee - verifier legitimite.' 'Remote access process without a listed TCP connection - check legitimacy.') `
                 -Meta @{ ProcessName = $pname; Pid = [int]$kv.Key; Tool = $tool }))
         }
         # Recording / spy-ish process names (info only)
@@ -388,9 +388,9 @@ function Invoke-AuditNetworkScan {
         }
         elseif ($pname -match '(?i)keylog|screen.?capture|web.?cam.?spy|hidden.?cam|mic.?spy|hid.?tee') {
             $findings.Add((New-AuditFinding -Category 'Surveillance' -Severity 'Critical' `
-                -Title "Processus nomme comme spyware: $pname" `
+                -Title (L "Processus nomme comme spyware: $pname" "Process named like spyware: $pname") `
                 -Path $ppath -Evidence ("PID $($kv.Key)") `
-                -WhySuspicious 'Nom de processus typique d''outil d''espionnage.' `
+                -WhySuspicious (L 'Nom de processus typique d''outil d''espionnage.' 'Process name typical of a spying tool.') `
                 -Meta @{ ProcessName = $pname; Pid = [int]$kv.Key }))
         }
     }
@@ -407,9 +407,9 @@ function Invoke-AuditNetworkScan {
                 $sev = 'Medium'
                 if ($hostName -match '(?i)microsoft|windows|defender|google|facebook|login|bank|paypal|office') { $sev = 'High' }
                 $findings.Add((New-AuditFinding -Category 'Hosts' -Severity $sev `
-                    -Title "Entree hosts non standard: $hostName" `
+                    -Title (L "Entree hosts non standard: $hostName" "Non-standard hosts entry: $hostName") `
                     -Detail $line -Path $hostsPath -Evidence $line `
-                    -WhySuspicious 'Redirection DNS locale - peut detourner un site legible.'))
+                    -WhySuspicious (L 'Redirection DNS locale - peut detourner un site legitime.' 'Local DNS redirection - can divert a legitimate site.')))
             }
         }
     }
@@ -420,20 +420,20 @@ function Invoke-AuditNetworkScan {
         $ie = Get-ItemProperty -LiteralPath $proxyKey -ErrorAction SilentlyContinue
         if ($ie.ProxyEnable -eq 1 -and $ie.ProxyServer) {
             $findings.Add((New-AuditFinding -Category 'Proxy' -Severity 'Medium' `
-                -Title 'Proxy systeme active' `
+                -Title (L 'Proxy systeme active' 'System proxy enabled') `
                 -Detail ([string]$ie.ProxyServer) -Evidence $proxyKey `
-                -WhySuspicious 'Proxy utilisateur active - verifier qu''il est intentionnel.'))
+                -WhySuspicious (L 'Proxy utilisateur active - verifier qu''il est intentionnel.' 'User proxy enabled - check that it is intentional.')))
         }
         if ($ie.AutoConfigURL) {
             $findings.Add((New-AuditFinding -Category 'Proxy' -Severity 'High' `
-                -Title 'PAC proxy distant' `
+                -Title (L 'PAC proxy distant' 'Remote proxy PAC') `
                 -Detail ([string]$ie.AutoConfigURL) -Evidence $proxyKey `
-                -WhySuspicious 'Fichier PAC distant peut rediriger tout le trafic web.'))
+                -WhySuspicious (L 'Fichier PAC distant peut rediriger tout le trafic web.' 'A remote PAC file can redirect all web traffic.')))
         }
     }
     catch { }
 
-    Write-AuditProgress -Phase 'Reseau' -Percent 80 -Detail 'DNS cache...'
+    Write-AuditProgress -Phase 'Reseau' -Percent 80 -Detail (L 'Cache DNS...' 'DNS cache...')
     try {
         $dns = Get-DnsClientCache -ErrorAction SilentlyContinue | Select-Object -First 200
         foreach ($d in @($dns)) {
@@ -444,9 +444,9 @@ function Invoke-AuditNetworkScan {
                 $vowels = ([regex]::Matches($label, '[aeiou]')).Count
                 if ($vowels -le 2) {
                     $findings.Add((New-AuditFinding -Category 'Network' -Severity 'Low' `
-                        -Title "DNS cache aspect DGA: $name" `
+                        -Title (L "DNS cache aspect DGA: $name" "DGA-like DNS cache entry: $name") `
                         -Detail ([string]$d.Data) -Evidence $name `
-                        -WhySuspicious 'Nom de domaine inhabituel dans le cache DNS (faux positifs possibles).'))
+                        -WhySuspicious (L 'Nom de domaine inhabituel dans le cache DNS (faux positifs possibles).' 'Unusual domain name in the DNS cache (false positives possible).')))
                 }
             }
         }
@@ -464,7 +464,7 @@ function Invoke-AuditNetworkScan {
                     $findings.Add((New-AuditFinding -Category 'Network' -Severity 'High' `
                         -Title "Firewall allow: $($r.DisplayName)" `
                         -Detail $app -Path $app -Evidence $r.Name `
-                        -WhySuspicious 'Regle firewall entrante vers un executable en zone sensible.'))
+                        -WhySuspicious (L 'Regle firewall entrante vers un executable en zone sensible.' 'Inbound firewall rule for an executable in a sensitive location.')))
                 }
             }
             catch { }
@@ -478,10 +478,10 @@ function Invoke-AuditNetworkScan {
             $rdpConns = @($connections | Where-Object { $_.LocalPort -eq 3389 -or $_.RemotePort -eq 3389 })
             $sev = if ($rdpConns.Count -gt 0) { 'High' } else { 'Info' }
             $findings.Add((New-AuditFinding -Category 'Surveillance' -Severity $sev `
-                -Title 'Bureau a distance (RDP) active' `
-                -Detail ("Connexions RDP actives: {0}" -f $rdpConns.Count) `
+                -Title (L 'Bureau a distance (RDP) active' 'Remote Desktop (RDP) enabled') `
+                -Detail ((L 'Connexions RDP actives: {0}' 'Active RDP connections: {0}') -f $rdpConns.Count) `
                 -Evidence 'fDenyTSConnections=0' `
-                -WhySuspicious 'RDP ouvert - canal classique d''acces distant. Verifier si intentionnel.'))
+                -WhySuspicious (L 'RDP ouvert - canal classique d''acces distant. Verifier si intentionnel.' 'RDP open - common remote access channel. Check whether intentional.')))
         }
     }
     catch { }
@@ -489,9 +489,9 @@ function Invoke-AuditNetworkScan {
     try {
         Get-SmbShare -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @('ADMIN$','C$','IPC$') } | ForEach-Object {
             $findings.Add((New-AuditFinding -Category 'Network' -Severity 'Low' `
-                -Title "Partage SMB: $($_.Name)" `
+                -Title (L "Partage SMB: $($_.Name)" "SMB share: $($_.Name)") `
                 -Detail $_.Path -Path $_.Path -Evidence $_.Name `
-                -WhySuspicious 'Partage reseau non administratif - verifier les permissions.'))
+                -WhySuspicious (L 'Partage reseau non administratif - verifier les permissions.' 'Non-administrative network share - check the permissions.')))
         }
     }
     catch { }
@@ -499,7 +499,7 @@ function Invoke-AuditNetworkScan {
     Write-AuditProgress -Phase 'Reseau' -Percent 92 -Detail 'Wi-Fi / DNS...'
     foreach ($f in @(Get-AuditWifiDnsFindings)) { $findings.Add($f) }
 
-    Write-AuditProgress -Phase 'Reseau' -Percent 95 -Detail 'Reseau OK'
+    Write-AuditProgress -Phase 'Reseau' -Percent 95 -Detail (L 'Reseau OK' 'Network OK')
     [pscustomobject]@{
         Findings    = @($findings.ToArray())
         Connections = @($connections)

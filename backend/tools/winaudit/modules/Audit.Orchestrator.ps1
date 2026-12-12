@@ -17,13 +17,13 @@ function Invoke-WinAuditFullScan {
 
     $previous = Import-AuditBaseline -LogsDir $LogsDir
 
-    Write-AuditProgress -Phase 'Persistence' -Percent 0 -Detail 'Demarrage...'
+    Write-AuditProgress -Phase 'Persistence' -Percent 0 -Detail (L 'Demarrage...' 'Starting...')
     foreach ($f in @(Invoke-AuditPersistenceScan)) { $all.Add($f) }
 
-    Write-AuditProgress -Phase 'Runtime' -Percent 0 -Detail 'Demarrage...'
+    Write-AuditProgress -Phase 'Runtime' -Percent 0 -Detail (L 'Demarrage...' 'Starting...')
     foreach ($f in @(Invoke-AuditRuntimeScan)) { $all.Add($f) }
 
-    Write-AuditProgress -Phase 'Reseau' -Percent 0 -Detail 'Demarrage...'
+    Write-AuditProgress -Phase 'Reseau' -Percent 0 -Detail (L 'Demarrage...' 'Starting...')
     $netResult = Invoke-AuditNetworkScan
     if ($netResult -and $netResult.PSObject.Properties.Name -contains 'Findings') {
         foreach ($f in @($netResult.Findings)) { $all.Add($f) }
@@ -33,27 +33,27 @@ function Invoke-WinAuditFullScan {
         foreach ($f in @($netResult)) { $all.Add($f) }
     }
 
-    Write-AuditProgress -Phase 'Devices' -Percent 0 -Detail 'Demarrage...'
+    Write-AuditProgress -Phase 'Devices' -Percent 0 -Detail (L 'Demarrage...' 'Starting...')
     foreach ($f in @(Invoke-AuditDevicesScan)) { $all.Add($f) }
 
-    Write-AuditProgress -Phase 'Accounts' -Percent 0 -Detail 'Demarrage...'
+    Write-AuditProgress -Phase 'Accounts' -Percent 0 -Detail (L 'Demarrage...' 'Starting...')
     foreach ($f in @(Invoke-AuditAccountsScan)) { $all.Add($f) }
 
-    Write-AuditProgress -Phase 'Traces' -Percent 0 -Detail 'Demarrage...'
+    Write-AuditProgress -Phase 'Traces' -Percent 0 -Detail (L 'Demarrage...' 'Starting...')
     foreach ($f in @(Invoke-AuditTracesScan)) { $all.Add($f) }
 
-    Write-AuditProgress -Phase 'Surface' -Percent 0 -Detail 'Demarrage...'
+    Write-AuditProgress -Phase 'Surface' -Percent 0 -Detail (L 'Demarrage...' 'Starting...')
     foreach ($f in @(Invoke-AuditSurfaceScan)) { $all.Add($f) }
 
-    Write-AuditProgress -Phase 'Deduction' -Percent 40 -Detail 'Correlations...'
+    Write-AuditProgress -Phase 'Deduction' -Percent 40 -Detail (L 'Correlations...' 'Correlations...')
     $findings = @($all.ToArray())
     $chains = @(Invoke-AuditDeduce -Findings $findings)
 
-    Write-AuditProgress -Phase 'Deduction' -Percent 55 -Detail 'SHA256 suspects...'
+    Write-AuditProgress -Phase 'Deduction' -Percent 55 -Detail (L 'SHA256 suspects...' 'SHA256 of suspicious files...')
     $findings = @(Add-AuditSha256ToFindings -Findings $findings)
     $connections = @(Add-AuditSha256ToConnections -Connections $connections)
 
-    Write-AuditProgress -Phase 'Deduction' -Percent 70 -Detail 'Checklist espionnage...'
+    Write-AuditProgress -Phase 'Deduction' -Percent 70 -Detail (L 'Checklist espionnage...' 'Spying checklist...')
     $checklist = Invoke-AuditSpyChecklist -Findings $findings -Connections $connections -Chains $chains
 
     $score = Get-AuditScore -Findings $findings -Chains $chains
@@ -61,6 +61,7 @@ function Invoke-WinAuditFullScan {
 
     $result = [pscustomobject]@{
         GeneratedAt    = (Get-Date).ToString('o')
+        Lang           = (Get-AuditLang)
         DurationSec    = [Math]::Round($sw.Elapsed.TotalSeconds, 1)
         ComputerName   = $env:COMPUTERNAME
         UserName       = $env:USERNAME
@@ -72,10 +73,10 @@ function Invoke-WinAuditFullScan {
         Checklist      = $checklist
         Diff           = $null
         BaselinePath   = $null
-        Disclaimer     = 'Heuristique locale lecture seule - pas un antivirus/EDR.'
+        Disclaimer     = (L 'Heuristique locale lecture seule - pas un antivirus/EDR.' 'Read-only local heuristics - not an antivirus/EDR.')
     }
 
-    Write-AuditProgress -Phase 'Deduction' -Percent 85 -Detail 'Comparatif baseline...'
+    Write-AuditProgress -Phase 'Deduction' -Percent 85 -Detail (L 'Comparatif baseline...' 'Baseline comparison...')
     $result.Diff = Compare-AuditBaseline -PreviousBaseline $previous -Result $result
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $result.BaselinePath = Export-AuditBaseline -LogsDir $LogsDir -Result $result -Stamp $stamp

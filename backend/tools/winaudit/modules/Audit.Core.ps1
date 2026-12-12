@@ -8,6 +8,54 @@ $script:AuditSignatureCache = @{}
 $script:AuditAllowPatterns = @()
 $script:AuditFindingCounter = 0
 
+# --- Language (fr | en) for every user-visible text -------------------------
+# Modules are dot-sourced into the caller's script scope, like the variables above,
+# so $script: is shared by all modules and by the API script.
+$script:AuditLang = 'fr'
+# English text -> French text, filled by L in 'en' mode. Lets code that matches
+# finding titles with French regexes (Deduce, Checklist, baseline fingerprints)
+# behave the same in both languages.
+$script:AuditL10nFr = @{}
+
+function Set-AuditLang {
+    param([string]$Lang)
+    $v = ([string]$Lang).Trim().ToLowerInvariant()
+    $script:AuditLang = if ($v -eq 'en') { 'en' } else { 'fr' }
+    if ($null -eq $script:AuditL10nFr) { $script:AuditL10nFr = @{} }
+}
+
+function Get-AuditLang {
+    if ($script:AuditLang -eq 'en') { return 'en' }
+    return 'fr'
+}
+
+function L([string]$Fr, [string]$En) {
+    if ($script:AuditLang -eq 'en') {
+        if ($En -and $Fr -and $null -ne $script:AuditL10nFr -and -not $script:AuditL10nFr.ContainsKey($En)) {
+            $script:AuditL10nFr[$En] = $Fr
+        }
+        return $En
+    }
+    return $Fr
+}
+
+function Get-AuditFrText {
+    # French form of a text produced by L (the text itself if unknown / already French).
+    param([string]$Text)
+    if ($Text -and $null -ne $script:AuditL10nFr -and $script:AuditL10nFr.ContainsKey($Text)) {
+        return [string]$script:AuditL10nFr[$Text]
+    }
+    return $Text
+}
+
+function Get-AuditResultLang {
+    param($Result)
+    $v = ''
+    try { $v = [string]$Result.Lang } catch { }
+    if ($v -eq 'en') { return 'en' }
+    return 'fr'
+}
+
 function Initialize-AuditCore {
     param([string]$Root)
     $script:AuditRoot = $Root
@@ -314,9 +362,90 @@ function Export-AuditPrintReport {
         New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null
     }
     $htmlPath = Join-Path $LogsDir ("winaudit-a4-{0}.html" -f $Stamp)
-    $html = Build-AuditPrintHtmlReport -Result $Result
+    # The report follows the language of the result it shows (old results = fr).
+    $prevLang = Get-AuditLang
+    Set-AuditLang (Get-AuditResultLang $Result)
+    try {
+        $html = Build-AuditPrintHtmlReport -Result $Result
+    }
+    finally { Set-AuditLang $prevLang }
     Set-Content -LiteralPath $htmlPath -Value $html -Encoding UTF8
     return $htmlPath
+}
+
+function Get-AuditReportStrings {
+    # Static texts of ui\report-template.html and ui\report-print.html, in the current language.
+    # Used as {{t:key}} (HTML-encoded) and as the JS object T (/*__WINAUDIT_I18N__*/).
+    [ordered]@{
+        reportTitle      = (L 'WinAudit - Rapport' 'WinAudit - Report')
+        reportSubtitle   = (L 'Rapport lecture seule - heuristique locale (pas un antivirus)' 'Read-only report - local heuristics (not an antivirus)')
+        printTitle       = (L 'WinAudit - Rapport A4' 'WinAudit - A4 report')
+        printButton      = (L 'Imprimer / PDF A4' 'Print / A4 PDF')
+        printHint        = (L 'Optimise pour format A4' 'Optimized for A4')
+        printReport      = (L 'Rapport A4' 'A4 report')
+        printReadOnly    = (L 'lecture seule, heuristique locale' 'read-only, local heuristics')
+        score            = (L 'Score' 'Score')
+        severity         = (L 'Severite' 'Severity')
+        categories       = (L 'Categories' 'Categories')
+        sinceLastScan    = (L 'Depuis le dernier scan' 'Since the last scan')
+        spyChecklist     = (L 'Checklist espionnage' 'Spying checklist')
+        chainsDeduced    = (L 'Chaines deduites' 'Deduced chains')
+        chainsPriority   = (L 'Chaines prioritaires' 'Priority chains')
+        connections      = (L 'Connexions reseau (extrait)' 'Network connections (excerpt)')
+        findings         = (L 'Findings' 'Findings')
+        topFindings      = (L 'Top findings' 'Top findings')
+        baselineDiff     = (L 'Diff baseline' 'Baseline diff')
+        colDir           = (L 'Dir.' 'Dir.')
+        colProcess       = (L 'Processus' 'Process')
+        colLocal         = (L 'Local' 'Local')
+        colRemote        = (L 'Distant' 'Remote')
+        colEstimate      = (L 'Estimation' 'Estimate')
+        colRisk          = (L 'Risque' 'Risk')
+        colSeverity      = (L 'Severite' 'Severity')
+        colSev           = (L 'Sev.' 'Sev.')
+        colCategory      = (L 'Cat.' 'Cat.')
+        colTitle         = (L 'Titre' 'Title')
+        colPath          = (L 'Chemin' 'Path')
+        colProof         = (L 'Chemin / preuve' 'Path / evidence')
+        disclaimer       = (L "WinAudit n'est pas un EDR. Les deductions sont heuristiques - verifiez avant toute action manuelle." 'WinAudit is not an EDR. Deductions are heuristic - verify before any manual action.')
+        printDisclaimer  = (L "WinAudit n'est pas un antivirus/EDR. Verifiez chaque signal avant toute action manuelle." 'WinAudit is not an antivirus/EDR. Check each signal before any manual action.')
+        generatedLocally = (L 'Genere localement' 'Generated locally')
+        noCollection     = (L 'aucune collecte Mr-Aurevo-X' 'no collection by Mr-Aurevo-X')
+        noCollectionNoUpload = (L 'aucune collecte Mr-Aurevo-X ; aucun envoi de resultats' 'no collection by Mr-Aurevo-X; no results are sent')
+        noBaseline       = (L 'Premier scan / pas de baseline.' 'First scan / no baseline.')
+        noChecklist      = (L 'Checklist indisponible.' 'Checklist unavailable.')
+        noChains         = (L 'Aucune chaine correlee.' 'No correlated chains.')
+        noChainsPrint    = (L 'Aucune chaine deduite.' 'No deduced chains.')
+        noConnections    = (L 'Aucune connexion.' 'No connections.')
+        # Score.Label and Checklist status values are keys (kept in French in the data).
+        labels           = [ordered]@{
+            Sain       = (L 'Sain' 'Healthy')
+            Acceptable = (L 'Acceptable' 'Acceptable')
+            Suspect    = (L 'Suspect' 'Suspicious')
+            Critique   = (L 'Critique' 'Critical')
+        }
+        status           = [ordered]@{
+            OK        = (L 'OK' 'OK')
+            Attention = (L 'Attention' 'Warning')
+            Critique  = (L 'Critique' 'Critical')
+        }
+    }
+}
+
+function Expand-AuditReportTemplate {
+    param([string]$Template, [string]$Json)
+    $t = Get-AuditReportStrings
+    $out = $Template.Replace('__WINAUDIT_LANG__', (Get-AuditLang))
+    foreach ($k in @($t.Keys)) {
+        $v = $t[$k]
+        if ($v -is [string]) {
+            $out = $out.Replace(('{{t:' + $k + '}}'), [System.Net.WebUtility]::HtmlEncode($v))
+        }
+    }
+    $i18n = ($t | ConvertTo-Json -Depth 4 -Compress) -replace '</', '<\/'
+    $out = $out.Replace('/*__WINAUDIT_I18N__*/', $i18n)
+    # Data last: scan data must never be scanned for placeholders.
+    return $out.Replace('/*__WINAUDIT_DATA__*/', $Json)
 }
 
 function Build-AuditPrintHtmlReport {
@@ -329,9 +458,9 @@ function Build-AuditPrintHtmlReport {
     $templatePath = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($templatePath) {
         $tpl = Get-Content -LiteralPath $templatePath -Raw -Encoding UTF8
-        return ($tpl.Replace('/*__WINAUDIT_DATA__*/', $json))
+        return (Expand-AuditReportTemplate -Template $tpl -Json $json)
     }
-    return "<html><body><h1>WinAudit A4</h1><p>Template manquant. Score=$($Result.Score.Score)</p></body></html>"
+    return ("<html lang=""{0}""><body><h1>WinAudit A4</h1><p>{1} Score={2}</p></body></html>" -f (Get-AuditLang), (L 'Template manquant.' 'Template missing.'), $Result.Score.Score)
 }
 
 function Export-AuditReport {
@@ -350,24 +479,59 @@ function Export-AuditReport {
 
     $Result | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
 
+    # The report follows the language of the result it shows (old results = fr).
+    $prevLang = Get-AuditLang
+    Set-AuditLang (Get-AuditResultLang $Result)
+    try {
+        $txt = Build-AuditTextReport -Result $Result
+        $html = Build-AuditHtmlReport -Result $Result
+    }
+    finally { Set-AuditLang $prevLang }
+    $txt | Set-Content -LiteralPath $txtPath -Encoding UTF8
+    Set-Content -LiteralPath $htmlPath -Value $html -Encoding UTF8
+
+    # Chart.js is referenced as vendor/chart.umd.min.js from the HTML file location (logs/).
+    $chartSrc = $null
+    if ($script:AuditRoot) { $chartSrc = Join-Path $script:AuditRoot 'ui\vendor\chart.umd.min.js' }
+    if (-not $chartSrc -or -not (Test-Path -LiteralPath $chartSrc)) {
+        $chartSrc = Join-Path $PSScriptRoot '..\ui\vendor\chart.umd.min.js'
+    }
+    if (Test-Path -LiteralPath $chartSrc) {
+        $vendorDir = Join-Path $LogsDir 'vendor'
+        if (-not (Test-Path -LiteralPath $vendorDir)) {
+            New-Item -ItemType Directory -Path $vendorDir -Force | Out-Null
+        }
+        Copy-Item -LiteralPath $chartSrc -Destination (Join-Path $vendorDir 'chart.umd.min.js') -Force
+    }
+
+    [pscustomobject]@{ Json = $jsonPath; Txt = $txtPath; Html = $htmlPath }
+}
+
+function Build-AuditTextReport {
+    param($Result)
+    $rs = Get-AuditReportStrings
     $sb = New-Object System.Text.StringBuilder
-    [void]$sb.AppendLine('WinAudit Pro - Rapport (lecture seule)')
+    [void]$sb.AppendLine((L 'WinAudit Pro - Rapport (lecture seule)' 'WinAudit Pro - Report (read-only)'))
     [void]$sb.AppendLine(("Date: {0}" -f $Result.GeneratedAt))
-    [void]$sb.AppendLine(("Score: {0}/100 ({1})" -f $Result.Score.Score, $Result.Score.Label))
-    [void]$sb.AppendLine(("Findings: {0} | Chaines: {1} | Connexions: {2}" -f @($Result.Findings).Count, @($Result.Chains).Count, @($Result.Connections).Count))
+    $scoreLabel = [string]$Result.Score.Label
+    if ($rs.labels.Contains($scoreLabel)) { $scoreLabel = $rs.labels[$scoreLabel] }
+    [void]$sb.AppendLine(("Score: {0}/100 ({1})" -f $Result.Score.Score, $scoreLabel))
+    [void]$sb.AppendLine(((L 'Findings: {0} | Chaines: {1} | Connexions: {2}' 'Findings: {0} | Chains: {1} | Connections: {2}') -f @($Result.Findings).Count, @($Result.Chains).Count, @($Result.Connections).Count))
     if ($Result.Diff) {
         [void]$sb.AppendLine(("Diff: {0}" -f $Result.Diff.Summary))
     }
     if ($Result.Checklist) {
         [void]$sb.AppendLine('')
-        [void]$sb.AppendLine('=== CHECKLIST ESPIONNAGE ===')
+        [void]$sb.AppendLine((L '=== CHECKLIST ESPIONNAGE ===' '=== SPYING CHECKLIST ==='))
         [void]$sb.AppendLine($Result.Checklist.Verdict)
         foreach ($it in @($Result.Checklist.Items)) {
-            [void]$sb.AppendLine(("[{0}] {1} - {2}" -f $it.Status, $it.Question, $it.Detail))
+            $st = [string]$it.Status
+            if ($rs.status.Contains($st)) { $st = $rs.status[$st] }
+            [void]$sb.AppendLine(("[{0}] {1} - {2}" -f $st, $it.Question, $it.Detail))
         }
     }
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('=== CONNEXIONS (suspectes / resume) ===')
+    [void]$sb.AppendLine((L '=== CONNEXIONS (suspectes / resume) ===' '=== CONNECTIONS (suspicious / summary) ==='))
     $connShow = @($Result.Connections) | Where-Object { $_.Risk -in @('Medium','High','Critical') } | Select-Object -First 40
     if (-not $connShow.Count) { $connShow = @($Result.Connections) | Select-Object -First 20 }
     foreach ($c in $connShow) {
@@ -375,9 +539,9 @@ function Export-AuditReport {
         [void]$sb.AppendLine(("[{0}] {1} {2} local={3}:{4} remote={5} est={6}" -f $c.Risk, $c.Direction, $c.ProcessName, $c.LocalAddress, $c.LocalPort, $remote, $c.Estimate))
     }
     [void]$sb.AppendLine('')
-    [void]$sb.AppendLine('=== CHAINES ===')
+    [void]$sb.AppendLine((L '=== CHAINES ===' '=== CHAINS ==='))
     foreach ($c in @($Result.Chains)) {
-        [void]$sb.AppendLine(("[{0}] {1} (confiance {2}%)" -f $c.Severity, $c.Title, $c.Confidence))
+        [void]$sb.AppendLine(((L '[{0}] {1} (confiance {2}%)' '[{0}] {1} (confidence {2}%)') -f $c.Severity, $c.Title, $c.Confidence))
         [void]$sb.AppendLine(("  {0}" -f $c.Narrative))
         foreach ($h in @($c.InvestigateHints)) { [void]$sb.AppendLine(("  -> {0}" -f $h)) }
         [void]$sb.AppendLine('')
@@ -398,29 +562,10 @@ function Export-AuditReport {
         } catch { }
         if ($hash) { [void]$sb.AppendLine(("  SHA256: {0}" -f $hash)) }
         if ($f.Detail) { [void]$sb.AppendLine(("  {0}" -f $f.Detail)) }
-        if ($f.WhySuspicious) { [void]$sb.AppendLine(("  Pourquoi: {0}" -f $f.WhySuspicious)) }
+        if ($f.WhySuspicious) { [void]$sb.AppendLine(((L '  Pourquoi: {0}' '  Why: {0}') -f $f.WhySuspicious)) }
         [void]$sb.AppendLine('')
     }
-    $sb.ToString() | Set-Content -LiteralPath $txtPath -Encoding UTF8
-
-    $html = Build-AuditHtmlReport -Result $Result
-    Set-Content -LiteralPath $htmlPath -Value $html -Encoding UTF8
-
-    # Chart.js is referenced as vendor/chart.umd.min.js from the HTML file location (logs/).
-    $chartSrc = $null
-    if ($script:AuditRoot) { $chartSrc = Join-Path $script:AuditRoot 'ui\vendor\chart.umd.min.js' }
-    if (-not $chartSrc -or -not (Test-Path -LiteralPath $chartSrc)) {
-        $chartSrc = Join-Path $PSScriptRoot '..\ui\vendor\chart.umd.min.js'
-    }
-    if (Test-Path -LiteralPath $chartSrc) {
-        $vendorDir = Join-Path $LogsDir 'vendor'
-        if (-not (Test-Path -LiteralPath $vendorDir)) {
-            New-Item -ItemType Directory -Path $vendorDir -Force | Out-Null
-        }
-        Copy-Item -LiteralPath $chartSrc -Destination (Join-Path $vendorDir 'chart.umd.min.js') -Force
-    }
-
-    [pscustomobject]@{ Json = $jsonPath; Txt = $txtPath; Html = $htmlPath }
+    return $sb.ToString()
 }
 
 function Build-AuditHtmlReport {
@@ -433,8 +578,8 @@ function Build-AuditHtmlReport {
     $templatePath = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($templatePath) {
         $tpl = Get-Content -LiteralPath $templatePath -Raw -Encoding UTF8
-        return ($tpl.Replace('/*__WINAUDIT_DATA__*/', $json))
+        return (Expand-AuditReportTemplate -Template $tpl -Json $json)
     }
-    return "<html><body><h1>WinAudit</h1><p>Template manquant. Score=$($Result.Score.Score)</p></body></html>"
+    return ("<html lang=""{0}""><body><h1>WinAudit</h1><p>{1} Score={2}</p></body></html>" -f (Get-AuditLang), (L 'Template manquant.' 'Template missing.'), $Result.Score.Score)
 }
 

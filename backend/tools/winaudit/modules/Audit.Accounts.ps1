@@ -6,7 +6,7 @@
 
 function Invoke-AuditAccountsScan {
     $findings = New-Object System.Collections.Generic.List[object]
-    Write-AuditProgress -Phase 'Accounts' -Percent 10 -Detail 'Comptes locaux...'
+    Write-AuditProgress -Phase 'Accounts' -Percent 10 -Detail (L 'Comptes locaux...' 'Local accounts...')
 
     $cutoff = (Get-Date).AddDays(-30)
     try {
@@ -22,35 +22,35 @@ function Invoke-AuditAccountsScan {
 
             if ($u.Enabled -and $u.PasswordNeverExpires) {
                 $findings.Add((New-AuditFinding -Category 'Account' -Severity 'Low' `
-                    -Title "Mot de passe n'expire jamais: $name" `
+                    -Title (L "Mot de passe n'expire jamais: $name" "Password never expires: $name") `
                     -Evidence $name `
-                    -WhySuspicious 'Compte local sans expiration de mot de passe - politique faible.' `
+                    -WhySuspicious (L 'Compte local sans expiration de mot de passe - politique faible.' 'Local account without password expiration - weak policy.') `
                     -Meta @{ User = $name }))
             }
 
             if ($u.Enabled -and $created -and $created -gt $cutoff) {
                 $findings.Add((New-AuditFinding -Category 'Account' -Severity 'Medium' `
-                    -Title "Compte recent (mdp < 30j): $name" `
+                    -Title (L "Compte recent (mdp < 30j): $name" "Recent account (password < 30 days): $name") `
                     -Detail ("PasswordLastSet={0}" -f $created.ToString('s')) `
                     -Evidence $name `
-                    -WhySuspicious 'Compte local avec mot de passe change/cree recemment - verifier legitimite.' `
+                    -WhySuspicious (L 'Compte local avec mot de passe change/cree recemment - verifier legitimite.' 'Local account with a recently changed/created password - check legitimacy.') `
                     -Meta @{ User = $name; When = $created.ToString('o') }))
             }
         }
     }
     catch { }
 
-    Write-AuditProgress -Phase 'Accounts' -Percent 35 -Detail 'Administrateurs...'
+    Write-AuditProgress -Phase 'Accounts' -Percent 35 -Detail (L 'Administrateurs...' 'Administrators...')
     try {
         $admins = @(Get-LocalGroupMember -Group 'Administrators' -ErrorAction SilentlyContinue)
         foreach ($a in $admins) {
             $n = [string]$a.Name
             if ($n -match '(?i)\\Administrator$' -or $n -match '(?i)^Administrateur$') { continue }
             $findings.Add((New-AuditFinding -Category 'Account' -Severity 'Medium' `
-                -Title "Membre Administrateurs: $n" `
+                -Title (L "Membre Administrateurs: $n" "Administrators member: $n") `
                 -Detail ([string]$a.ObjectClass) `
                 -Evidence $n `
-                -WhySuspicious 'Compte avec privileges eleves - verifier si attendu.' `
+                -WhySuspicious (L 'Compte avec privileges eleves - verifier si attendu.' 'Account with elevated privileges - check whether expected.') `
                 -Meta @{ User = $n }))
         }
     }
@@ -86,10 +86,10 @@ function Invoke-AuditAccountsScan {
             $sev = if ($remoteUsers.Count -gt 3) { 'High' } elseif ($remoteUsers.Count -gt 0) { 'Medium' } else { 'Low' }
             $sample = (@($remoteUsers.Keys) | Select-Object -First 8) -join ', '
             $findings.Add((New-AuditFinding -Category 'Account' -Severity $sev `
-                -Title ("Logons reseau/RDP 7j: {0}" -f $netLogons) `
+                -Title (L "Logons reseau/RDP 7j: $netLogons" "Network/RDP logons (7 days): $netLogons") `
                 -Detail $sample `
                 -Evidence 'Event 4624' `
-                -WhySuspicious 'Connexions reseau ou interactives a distance recentes - verifier origines.' `
+                -WhySuspicious (L 'Connexions reseau ou interactives a distance recentes - verifier origines.' 'Recent network or remote interactive logons - check their origin.') `
                 -Meta @{ Count = $netLogons }))
         }
     }
@@ -100,16 +100,16 @@ function Invoke-AuditAccountsScan {
         if ($fail.Count -ge 5) {
             $sev = if ($fail.Count -ge 20) { 'High' } else { 'Medium' }
             $findings.Add((New-AuditFinding -Category 'Account' -Severity $sev `
-                -Title ("Echecs de logon 7j: {0}" -f $fail.Count) `
+                -Title (L "Echecs de logon 7j: $($fail.Count)" "Failed logons (7 days): $($fail.Count)") `
                 -Evidence 'Event 4625' `
-                -WhySuspicious 'Nombreux echecs d''authentification - possible brute-force ou mauvais identifiants.' `
+                -WhySuspicious (L 'Nombreux echecs d''authentification - possible brute-force ou mauvais identifiants.' 'Many authentication failures - possible brute force or wrong credentials.') `
                 -Meta @{ Count = $fail.Count }))
         }
         elseif ($fail.Count -gt 0) {
             $findings.Add((New-AuditFinding -Category 'Account' -Severity 'Info' `
-                -Title ("Echecs de logon 7j: {0}" -f $fail.Count) `
+                -Title (L "Echecs de logon 7j: $($fail.Count)" "Failed logons (7 days): $($fail.Count)") `
                 -Evidence 'Event 4625' `
-                -WhySuspicious 'Quelques echecs de logon - souvent benignes.'))
+                -WhySuspicious (L 'Quelques echecs de logon - souvent benins.' 'A few failed logons - often benign.')))
         }
     }
     catch { }

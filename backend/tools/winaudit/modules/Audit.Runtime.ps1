@@ -28,7 +28,7 @@ function Test-AuditTyposquatName {
 
 function Invoke-AuditRuntimeScan {
     $findings = New-Object System.Collections.Generic.List[object]
-    Write-AuditProgress -Phase 'Runtime' -Percent 10 -Detail 'Processus...'
+    Write-AuditProgress -Phase 'Runtime' -Percent 10 -Detail (L 'Processus...' 'Processes...')
 
     $procs = @()
     try {
@@ -65,18 +65,18 @@ function Invoke-AuditRuntimeScan {
         # System name outside System32
         if ($isSystemName -and $path -and -not ($path -match '(?i)\\windows\\(system32|syswow64)\\') -and -not ($baseName -eq 'explorer' -and $path -match '(?i)\\windows\\explorer\.exe$')) {
             $findings.Add((New-AuditFinding -Category 'Process' -Severity 'Critical' `
-                -Title "Nom systeme hors System32: $name" `
+                -Title (L "Nom systeme hors System32: $name" "System name outside System32: $name") `
                 -Detail $cmd -Path $path -Evidence ("PID $procId") `
-                -WhySuspicious 'Processus avec un nom Windows classique mais chemin inhabituel (masquerade).' `
+                -WhySuspicious (L 'Processus avec un nom Windows classique mais chemin inhabituel (masquerade).' 'Process with a standard Windows name but an unusual path (masquerading).') `
                 -Meta @{ ProcessName = $name; Pid = $procId }))
             continue
         }
 
         if (Test-AuditTyposquatName $name) {
             $findings.Add((New-AuditFinding -Category 'Process' -Severity 'High' `
-                -Title "Nom proche d'un binaire systeme: $name" `
+                -Title (L "Nom proche d'un binaire systeme: $name" "Name close to a system binary: $name") `
                 -Detail $cmd -Path $path -Evidence ("PID $procId") `
-                -WhySuspicious 'Typosquatting possible de nom de processus.' `
+                -WhySuspicious (L 'Typosquatting possible de nom de processus.' 'Possible process name typosquatting.') `
                 -Meta @{ ProcessName = $name; Pid = $procId }))
         }
 
@@ -87,17 +87,17 @@ function Invoke-AuditRuntimeScan {
             }
             $sev = if ($sig.Signed) { 'Medium' } else { 'High' }
             $findings.Add((New-AuditFinding -Category 'Process' -Severity $sev `
-                -Title "Processus depuis emplacement sensible: $name" `
+                -Title (L "Processus depuis emplacement sensible: $name" "Process from a sensitive location: $name") `
                 -Detail $cmd -Path $path -Evidence ("PID $procId") `
-                -WhySuspicious 'Executable lance depuis Temp/AppData/Downloads.' `
+                -WhySuspicious (L 'Executable lance depuis Temp/AppData/Downloads.' 'Executable started from Temp/AppData/Downloads.') `
                 -Meta @{ ProcessName = $name; Pid = $procId }))
         }
 
         if ($cmd -match '(?i)powershell.*(-enc|encodedcommand|bypass|hidden|noprofile)|downloadstring|invoke-expression|iex\(|frombase64string') {
             $findings.Add((New-AuditFinding -Category 'Process' -Severity 'Critical' `
-                -Title "PowerShell encode / bypass: $name" `
+                -Title (L "PowerShell encode / bypass: $name" "Encoded / bypass PowerShell: $name") `
                 -Detail $cmd -Path $path -Evidence ("PID $procId") `
-                -WhySuspicious 'Ligne de commande PowerShell typique d''attaque.' `
+                -WhySuspicious (L 'Ligne de commande PowerShell typique d''attaque.' 'PowerShell command line typical of attacks.') `
                 -Meta @{ ProcessName = $name; Pid = $procId }))
         }
 
@@ -108,17 +108,17 @@ function Invoke-AuditRuntimeScan {
             if ($officeParents -contains $pname.ToUpperInvariant()) {
                 if ($baseName -match '(?i)^(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bitsadmin|certutil)$') {
                     $findings.Add((New-AuditFinding -Category 'Process' -Severity 'Critical' `
-                        -Title "Office a lance $name" `
+                        -Title (L "Office a lance $name" "Office started $name") `
                         -Detail ("Parent={0} ({1}) Child={2}" -f $pname, $ppid, $cmd) `
                         -Path $path -Evidence ("PID $procId parent $ppid") `
-                        -WhySuspicious 'Parent Office inhabituel - macro / exploitation document possible.' `
+                        -WhySuspicious (L 'Parent Office inhabituel - macro / exploitation document possible.' 'Unusual Office parent - possible macro / document exploit.') `
                         -Meta @{ ProcessName = $name; Pid = $procId; Parent = $pname }))
                 }
             }
         }
     }
 
-    Write-AuditProgress -Phase 'Runtime' -Percent 70 -Detail 'Modules (echantillon)...'
+    Write-AuditProgress -Phase 'Runtime' -Percent 70 -Detail (L 'Modules (echantillon)...' 'Modules (sample)...')
     # Sample modules for high-risk processes only (perf)
     $sample = @($findings | Where-Object { $_.Category -eq 'Process' -and $_.Severity -in @('High','Critical') } | Select-Object -First 12)
     foreach ($f in $sample) {
@@ -134,17 +134,17 @@ function Invoke-AuditRuntimeScan {
                 $ms = Get-AuditFileSignature -FilePath $mp
                 if (-not $ms.Signed -and (Test-AuditSuspiciousPath $mp)) {
                     $findings.Add((New-AuditFinding -Category 'Process' -Severity 'High' `
-                        -Title "DLL non signee chargee: $($m.ModuleName)" `
-                        -Detail ("Dans PID {0} ({1})" -f $spid, $f.Meta.ProcessName) `
+                        -Title (L "DLL non signee chargee: $($m.ModuleName)" "Unsigned DLL loaded: $($m.ModuleName)") `
+                        -Detail ((L 'Dans PID {0} ({1})' 'In PID {0} ({1})') -f $spid, $f.Meta.ProcessName) `
                         -Path $mp -Evidence ("PID $spid") `
-                        -WhySuspicious 'Module non signe depuis emplacement sensible.'))
+                        -WhySuspicious (L 'Module non signe depuis emplacement sensible.' 'Unsigned module from a sensitive location.')))
                 }
             }
         }
         catch { }
     }
 
-    Write-AuditProgress -Phase 'Runtime' -Percent 85 -Detail 'Comptes locaux...'
+    Write-AuditProgress -Phase 'Runtime' -Percent 85 -Detail (L 'Comptes locaux...' 'Local accounts...')
     try {
         $admins = Get-LocalGroupMember -Group 'Administrateurs' -ErrorAction SilentlyContinue
         if (-not $admins) { $admins = Get-LocalGroupMember -Group 'Administrators' -ErrorAction SilentlyContinue }
@@ -153,15 +153,15 @@ function Invoke-AuditRuntimeScan {
             if ($an -match '(?i)\\Administrator$' -or $an -match '(?i)\\Domain Admins' -or $an -match '(?i)NT AUTHORITY') { continue }
             # Flag recently created local users that are admin - best effort
             $findings.Add((New-AuditFinding -Category 'Account' -Severity 'Info' `
-                -Title "Membre Administrateurs: $an" `
+                -Title (L "Membre Administrateurs: $an" "Administrators member: $an") `
                 -Detail ([string]$a.PrincipalSource) -Evidence $an `
-                -WhySuspicious 'Inventaire des admins - a valider manuellement.'))
+                -WhySuspicious (L 'Inventaire des admins - a valider manuellement.' 'Admin inventory - to be checked manually.')))
         }
         Get-LocalUser -ErrorAction SilentlyContinue | Where-Object { $_.Enabled } | ForEach-Object {
             if ($_.PasswordRequired -eq $false) {
                 $findings.Add((New-AuditFinding -Category 'Account' -Severity 'Medium' `
-                    -Title "Compte sans mot de passe: $($_.Name)" `
-                    -Evidence $_.Name -WhySuspicious 'Compte local actif sans mot de passe requis.'))
+                    -Title (L "Compte sans mot de passe: $($_.Name)" "Account without password: $($_.Name)") `
+                    -Evidence $_.Name -WhySuspicious (L 'Compte local actif sans mot de passe requis.' 'Enabled local account with no password required.')))
             }
         }
     }
