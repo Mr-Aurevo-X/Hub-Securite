@@ -53,6 +53,15 @@ def is_admin() -> bool:
         return False
 
 
+def _fatal(message: str) -> None:
+    """Show why the hub stops (the built app has no console), then stop."""
+    try:
+        ctypes.windll.user32.MessageBoxW(None, message, HUB_TITLE, 0x10)
+    except Exception:
+        pass
+    raise SystemExit(1)
+
+
 def _relaunch_as_admin() -> bool:
     """Relaunch elevated via UAC. True if elevated process started."""
     try:
@@ -120,7 +129,11 @@ def main() -> None:
     js_guard.install()
     webview_data.drop_webview2_env()
     elevated = is_admin()
-    webview_data.install(webview_data.data_folder(app_dir(), elevated), elevated)
+    try:
+        folder = webview_data.data_folder(elevated)
+    except OSError as exc:
+        _fatal(f"{HUB_TITLE} : dossier de données WebView2 refusé / WebView2 data folder refused.\n\n{exc}")
+    webview_data.install(folder, elevated)
     api = Api()
     _start_hub_metrics(api)
     create_tool_window(

@@ -6,12 +6,12 @@
 from __future__ import annotations
 
 import os
+import types
 from pathlib import Path
 
+import admin_folders
+
 FOLDER = "WebView2"
-# Microsoft lists it among the WebView2 browser flags ("Prevents de-elevation
-# of the WebView2 on launch").
-KEEP_ELEVATION_FLAG = "--do-not-de-elevate"
 
 
 def drop_webview2_env() -> list[str]:
@@ -28,78 +28,58 @@ def drop_webview2_env() -> list[str]:
     return names
 
 
-def data_folder(app_dir: Path, elevated: bool) -> Path:
-    """Folder given to WebView2 for its data (pywebview empties it on close).
+def data_folder(elevated: bool) -> Path:
+    """Folder given to WebView2 for its data. Never %TEMP% (pywebview's
+    private mode default) and never the program folder.
 
-    Without one, pywebview's private mode uses a temporary folder under %TEMP%.
-    Elevated, the hub keeps it in its install folder, under Program Files,
-    where only administrators can change files: an elevated process writing
-    and deleting in a folder the user can change could be sent elsewhere by a
-    link (junction). Only a non-elevated run uses %LOCALAPPDATA%."""
+    Elevated: admin_folders.elevated_profile_dir(), under %ProgramData%, in
+    folders only administrators control (created and checked here, raises
+    admin_folders.FolderError when one cannot be used safely). Without
+    elevation: %LOCALAPPDATA%."""
     if elevated:
-        return Path(app_dir) / FOLDER
+        return admin_folders.elevated_profile_dir()
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     return Path(local) / "PCCommand" / "Hub-Securite" / FOLDER
 
 
-def install(folder: Path, elevated: bool) -> None:
-    """Give WebView2 its data folder, and keep its browser elevated with the hub.
+# Stands in for shutil in pywebview's clear_user_data: the elevated hub
+# does not delete in a folder the user can write to.
+_KEEP_FILES = types.SimpleNamespace(rmtree=lambda *args, **kwargs: None)
 
-    Both go through the creation properties pywebview passes to WebView2.
-    pywebview's storage_path would drop those properties (private mode,
-    --allow-file-access-from-files: the page stays blank), and an elevated
-    WebView2 ignores WEBVIEW2_* variables. Call before webview.start()."""
+
+def install(folder: Path, elevated: bool) -> None:
+    """Give WebView2 its data folder. Call before webview.start().
+
+    The folder goes through pywebview's own storage setup (init_storage).
+    pywebview's storage_path would drop the creation properties it gives
+    WebView2 (private mode, --allow-file-access-from-files) and the page
+    would stay blank.
+
+    On close, pywebview's private mode deletes the data folder. An elevated
+    hub keeps the closing of WebView2 but skips that deletion: the folder is
+    writable by the user, and an admin delete there could be sent elsewhere
+    by a link."""
     from webview.platforms import edgechromium, winforms
 
     def init_storage() -> None:
-        folder.mkdir(parents=True, exist_ok=True)
+        if not elevated:
+            folder.mkdir(parents=True, exist_ok=True)
         winforms.cache_dir = str(folder)
 
     winforms.init_storage = init_storage
     if not elevated:
         return
-    original = edgechromium.EdgeChrome.__init__
-    if getattr(original, "_hub_keeps_elevation", False):
+    original = edgechromium.EdgeChrome.clear_user_data
+    if getattr(original, "_hub_keeps_files", False):
         return
 
-    def __init__(self, form, window, cache_dir):
-        # WebView2 lowers its browser to the user's normal rights when the host
-        # is elevated: the browser could then not use the admin-only folder, and
-        # any program of the user could reach the page that drives the hub.
-        # pywebview 5.4 builds the browser arguments inside this constructor
-        # and hands them to WebView2 before it returns, so the flag is added
-        # when it reads REMOTE_DEBUGGING_PORT, its last argument setting.
-        made = []
-        real_props, real_settings = edgechromium.CoreWebView2CreationProperties, edgechromium.webview_settings
-
-        def props_factory():
-            made.append(real_props())
-            return made[-1]
-
-        def on_last_argument():
-            if made and KEEP_ELEVATION_FLAG not in (made[-1].AdditionalBrowserArguments or ""):
-                made[-1].AdditionalBrowserArguments += " " + KEEP_ELEVATION_FLAG
-
-        edgechromium.CoreWebView2CreationProperties = props_factory
-        edgechromium.webview_settings = _SettingsHook(real_settings, "REMOTE_DEBUGGING_PORT", on_last_argument)
+    def clear_user_data(self):
+        real = edgechromium.shutil
+        edgechromium.shutil = _KEEP_FILES
         try:
-            original(self, form, window, cache_dir)
+            original(self)
         finally:
-            edgechromium.CoreWebView2CreationProperties = real_props
-            edgechromium.webview_settings = real_settings
+            edgechromium.shutil = real
 
-    __init__._hub_keeps_elevation = True
-    edgechromium.EdgeChrome.__init__ = __init__
-
-
-class _SettingsHook(dict):
-    """pywebview's settings, calling hook() when one key is read."""
-
-    def __init__(self, real: dict, key: str, hook) -> None:
-        super().__init__(real)
-        self._key, self._hook = key, hook
-
-    def __getitem__(self, key):
-        if key == self._key:
-            self._hook()
-        return super().__getitem__(key)
+    clear_user_data._hub_keeps_files = True
+    edgechromium.EdgeChrome.clear_user_data = clear_user_data

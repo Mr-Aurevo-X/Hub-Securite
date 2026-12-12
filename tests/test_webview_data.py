@@ -32,26 +32,38 @@ def test_webview2_variables_are_dropped(monkeypatch):
         assert _env(name) == ""  # WebView2 reads the process environment
 
 
-def test_elevated_hub_keeps_its_data_in_the_install_folder(tmp_path, monkeypatch):
-    app = tmp_path / "Program Files" / "Hub-Securite"
-    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
-    monkeypatch.setenv("TEMP", str(tmp_path / "Temp"))
-    assert webview_data.data_folder(app, elevated=True) == app / "WebView2"
+def test_elevated_hub_puts_its_profile_under_programdata(monkeypatch):
+    import admin_folders
+
+    monkeypatch.setattr(admin_folders, "elevated_profile_dir", lambda: Path("C:/PD/leaf"))
+    assert webview_data.data_folder(elevated=True) == Path("C:/PD/leaf")
 
 
 def test_non_elevated_run_uses_localappdata(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
-    folder = webview_data.data_folder(tmp_path / "app", elevated=False)
+    folder = webview_data.data_folder(elevated=False)
     assert folder == tmp_path / "Local" / "PCCommand" / "Hub-Securite" / "WebView2"
 
 
 def test_host_gives_webview2_its_folder():
     src = HOST.read_text(encoding="utf-8-sig")
-    assert "webview_data.install(webview_data.data_folder(app_dir(), elevated), elevated)" in src
+    assert "folder = webview_data.data_folder(elevated)" in src
+    assert "webview_data.install(folder, elevated)" in src
     assert "webview.start(private_mode=True)" in src
     assert "storage_path" not in src  # pywebview 5.4 then drops the creation properties
     assert "webview_data.drop_webview2_env()" in src
-    assert src.index("drop_webview2_env") < src.index("webview_data.install(") < src.index("webview.start(")
+    assert src.index("drop_webview2_env") < src.index("data_folder(elevated)") \
+        < src.index("webview_data.install(") < src.index("webview.start(")
+    block = src[src.index("folder = webview_data.data_folder"):src.index("webview_data.install(")]
+    assert "except OSError" in block and "_fatal(" in block  # refused folder: stop, never fall back
+
+
+def test_no_program_folder_and_no_de_elevation_flag():
+    for path in (ROOT / "backend" / "webview_data.py", HOST):
+        src = path.read_text(encoding="utf-8-sig")
+        assert "do-not-de-elevate" not in src and "app_dir(), elevated" not in src
+    cfg = json.loads((ROOT / "installer" / "installer.json").read_text(encoding="utf-8-sig"))
+    assert "WebView2" not in cfg.get("uninstallDelete", [])
 
 
 def _patchable(monkeypatch):
@@ -59,6 +71,7 @@ def _patchable(monkeypatch):
 
     monkeypatch.setattr(winforms, "init_storage", winforms.init_storage)
     monkeypatch.setattr(winforms, "cache_dir", winforms.cache_dir)
+    monkeypatch.setattr(edgechromium.EdgeChrome, "clear_user_data", edgechromium.EdgeChrome.clear_user_data)
     return edgechromium, winforms
 
 
@@ -70,54 +83,50 @@ def test_folder_goes_through_pywebviews_own_storage_setup(tmp_path, monkeypatch)
     assert winforms.cache_dir == str(folder) and folder.is_dir()
 
 
-def _like_pywebview(self, form, window, cache_dir):
+def test_elevated_storage_setup_creates_nothing(tmp_path, monkeypatch):
+    """Elevated, admin_folders made and checked the folder: nothing else is created."""
+    _, winforms = _patchable(monkeypatch)
+    folder = tmp_path / "leaf"
+    webview_data.install(folder, elevated=True)
+    winforms.init_storage()
+    assert winforms.cache_dir == str(folder) and not folder.exists()
+
+
+def _like_pywebview(self):
     from webview.platforms import edgechromium
 
-    props = edgechromium.CoreWebView2CreationProperties()
-    props.AdditionalBrowserArguments = "--disable-features=ElasticOverscroll"
-    if edgechromium.webview_settings["ALLOW_FILE_URLS"]:
-        props.AdditionalBrowserArguments += " --allow-file-access-from-files"
-    if edgechromium.webview_settings["REMOTE_DEBUGGING_PORT"] is not None:
-        props.AdditionalBrowserArguments += " --remote-debugging-port=1"
-    self.args = props.AdditionalBrowserArguments
+    edgechromium.shutil.rmtree(self.user_data_folder)
 
 
-def test_elevated_browser_keeps_the_hubs_rights(tmp_path, monkeypatch):
+def test_elevated_close_keeps_the_profile(tmp_path, monkeypatch):
     edgechromium, _ = _patchable(monkeypatch)
-    monkeypatch.setattr(edgechromium.EdgeChrome, "__init__", _like_pywebview)
-    real_props = edgechromium.CoreWebView2CreationProperties
-    webview_data.install(tmp_path / "WebView2", elevated=True)
+    monkeypatch.setattr(edgechromium.EdgeChrome, "clear_user_data", _like_pywebview)
+    folder = tmp_path / "leaf"
+    (folder / "EBWebView").mkdir(parents=True)
+    webview_data.install(folder, elevated=True)
     browser = edgechromium.EdgeChrome.__new__(edgechromium.EdgeChrome)
-    edgechromium.EdgeChrome.__init__(browser, None, None, None)
-    assert browser.args.split().count("--do-not-de-elevate") == 1
-    assert "--allow-file-access-from-files" in browser.args
-    assert edgechromium.CoreWebView2CreationProperties is real_props
+    browser.user_data_folder = str(folder)
+    edgechromium.EdgeChrome.clear_user_data(browser)
+    assert (folder / "EBWebView").is_dir()
+    import shutil
+    assert edgechromium.shutil is shutil  # restored after the call
 
 
-def test_non_elevated_browser_is_left_alone(tmp_path, monkeypatch):
+def test_non_elevated_close_is_left_to_pywebview(tmp_path, monkeypatch):
     edgechromium, _ = _patchable(monkeypatch)
-    monkeypatch.setattr(edgechromium.EdgeChrome, "__init__", _like_pywebview)
+    monkeypatch.setattr(edgechromium.EdgeChrome, "clear_user_data", _like_pywebview)
     webview_data.install(tmp_path / "WebView2", elevated=False)
-    assert edgechromium.EdgeChrome.__init__ is _like_pywebview
+    assert edgechromium.EdgeChrome.clear_user_data is _like_pywebview
 
 
-def test_pywebview_reads_its_last_argument_before_webview2_starts():
-    """The flag is added when EdgeChrome reads REMOTE_DEBUGGING_PORT: that read
-    must come after the arguments are built and before WebView2 is started."""
+def test_pywebview_deletes_its_data_through_module_shutil():
+    """The elevated hub skips the deletion by swapping edgechromium.shutil while
+    clear_user_data runs: pywebview must still delete through it."""
     import webview.platforms.edgechromium as module
 
     src = Path(module.__file__).read_text(encoding="utf-8")
-    start = src.index("class EdgeChrome")
-    body = src[start:src.index("def clear_user_data", start)]
-    order = ["props = CoreWebView2CreationProperties()",
-             "props.AdditionalBrowserArguments = ",
-             "webview_settings['REMOTE_DEBUGGING_PORT']",
-             "self.webview.CreationProperties = props",
-             "self.webview.EnsureCoreWebView2Async(None)"]
-    positions = [body.index(text) for text in order]
-    assert positions == sorted(positions)
-
-
-def test_uninstall_removes_the_data_folder():
-    cfg = json.loads((ROOT / "installer" / "installer.json").read_text(encoding="utf-8-sig"))
-    assert "WebView2" in cfg.get("uninstallDelete", [])
+    start = src.index("def clear_user_data")
+    body = src[start:src.index("\n    def ", start + 1)]
+    assert "shutil.rmtree(self.user_data_folder)" in body
+    assert "self.webview.Dispose()" in body
+    assert "import shutil\n" in src and "from shutil" not in src

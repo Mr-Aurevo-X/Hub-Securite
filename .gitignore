@@ -14,8 +14,6 @@ secrets.json
 *.key
 installer.token
 
-# WebView2 data of an elevated run from source (host.py)
-/WebView2/
 
 # WinAudit runtime exports / scan state (flatten path)
 backend/tools/winaudit/logs/*
