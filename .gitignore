@@ -27,3 +27,7 @@ host/modules/winaudit/logs/*
 !**/logs/.gitkeep
 *.log
 *.logpath
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
