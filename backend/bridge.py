@@ -122,8 +122,6 @@ class FileGuardApi:
             session_root=self._session_root,
         )
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("FileGuard")
 
 # ── CertView ─────────────────────────────────────────────────────────────────
 
@@ -134,8 +132,6 @@ class CertViewApi:
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("CertView")
 
 # ── RepoRadar ────────────────────────────────────────────────────────────────
 
@@ -155,8 +151,6 @@ class RepoRadarApi:
     def fetch_repo(self, path: str) -> dict:
         return mod_repo.fetch_repo(path)
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("RepoRadar")
 
 # ── WinAudit ─────────────────────────────────────────────────────────────────
 
@@ -187,8 +181,6 @@ class WinAuditApi:
     def open_path(self, path: str) -> dict:
         return self._bridge.open_path(path)
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("WinAudit")
 
 HUB_TITLE = "PC Command | Security"
 HUB_ID = "securite"
