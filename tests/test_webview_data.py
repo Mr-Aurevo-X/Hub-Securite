@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 from pathlib import Path
 
@@ -50,3 +51,8 @@ def test_host_gives_webview2_its_folder():
     assert "webview.start(private_mode=True, storage_path=str(storage))" in src
     assert "webview_data.drop_webview2_env()" in src
     assert src.index("drop_webview2_env") < src.index("webview.start(")
+
+
+def test_uninstall_removes_the_data_folder():
+    cfg = json.loads((ROOT / "installer" / "installer.json").read_text(encoding="utf-8-sig"))
+    assert "WebView2" in cfg.get("uninstallDelete", [])

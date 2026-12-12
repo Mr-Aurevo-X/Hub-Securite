@@ -11,6 +11,9 @@
   "installDelete": [
     "_internal"
   ],
+  "uninstallDelete": [
+    "WebView2"
+  ],
   "url": "https://github.com/Mr-Aurevo-X/Hub-Securite",
   "extraFiles": [
     "LICENSE",

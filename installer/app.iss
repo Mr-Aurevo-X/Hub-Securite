@@ -114,8 +114,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; StageDir = PyInstaller output (onefile exe or onedir folder) + extra files, prepared by Build-Installer.ps1
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; InstallDeleteIss = generated [InstallDelete] list from installer.json "installDelete"
-; (old files removed from {app} before the new ones are copied).
+; InstallDeleteIss = generated [InstallDelete] / [UninstallDelete] lists from installer.json
+; "installDelete" (old files removed from {app} before the new ones are copied) and
+; "uninstallDelete" (data the app writes in {app}, removed on uninstall).
 #ifdef InstallDeleteIss
   #include InstallDeleteIss
 #endif
