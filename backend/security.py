@@ -10,50 +10,10 @@ import hmac
 import os
 import re
 import secrets
-import shlex
 import time
 from pathlib import Path
 from typing import Any
 
-# Uninstall binaries we refuse to launch via UninstX
-_BLOCKED_BASENAMES = {
-    "cmd.exe",
-    "powershell.exe",
-    "pwsh.exe",
-    "wscript.exe",
-    "cscript.exe",
-    "mshta.exe",
-    "rundll32.exe",
-    "reg.exe",
-    "regedit.exe",
-    "bitsadmin.exe",
-    "certutil.exe",
-    "curl.exe",
-    "wget.exe",
-    "bash.exe",
-    "msbuild.exe",
-    "installutil.exe",
-    "regasm.exe",
-    "regsvcs.exe",
-    "msxsl.exe",
-    "cmstp.exe",
-    "control.exe",
-    "forfiles.exe",
-    "pcalua.exe",
-    "hh.exe",
-    "ieexec.exe",
-    "wmic.exe",
-    "msdt.exe",
-    "odbcconf.exe",
-    "desktopimgdownldr.exe",
-    "esentutl.exe",
-    "expand.exe",
-    "extrac32.exe",
-    "makecab.exe",
-    "certreq.exe",
-    "ftp.exe",
-    "tftp.exe",
-}
 
 def system32() -> str:
     """Windows' System32 folder, asked from Windows (not from environment variables)."""
@@ -82,25 +42,6 @@ PS_TRUSTED_MODULES = "$env:PSModulePath = Join-Path $PSHOME 'Modules'\n"
 
 _DENIED_OPEN_EXTS = {".exe", ".cmd", ".bat", ".ps1", ".vbs", ".msi", ".com", ".scr", ".js", ".jse", ".wsf"}
 
-_DOMAIN_RE = re.compile(
-    r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.(?!-)[A-Za-z0-9-]{1,63}(?<!-))*$"
-)
-
-# Never allow blocking these via hosts (would break the machine / updates)
-_PROTECTED_DOMAINS = {
-    "localhost",
-    "local",
-    "microsoft.com",
-    "www.microsoft.com",
-    "windowsupdate.com",
-    "update.microsoft.com",
-    "download.microsoft.com",
-    "office.com",
-    "live.com",
-    "login.microsoftonline.com",
-    "github.com",
-    "githubusercontent.com",
-}
 
 def _system_root_prefixes() -> tuple[str, ...]:
     """Windows, program and machine-wide data folders, wherever they are installed."""
@@ -113,77 +54,6 @@ def _system_root_prefixes() -> tuple[str, ...]:
             found.add(val)
     return tuple(sorted({f.rstrip("\\").lower() for f in found}))
 
-def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
-    """Parse Windows UninstallString into argv without shell=True."""
-    raw = (cmd or "").strip()
-    if not raw:
-        return None, "empty command"
-    if "\n" in raw or "\r" in raw:
-        return None, "multiline command rejected"
-    # Block obvious shell metacharacters chains
-    if any(x in raw for x in ("&&", "||", "|", ";", "`", "$(", "${")):
-        return None, "shell metacharacters rejected"
-    try:
-        parts = shlex.split(raw, posix=False)
-    except ValueError as exc:
-        return None, f"parse error: {exc}"
-    if not parts:
-        return None, "empty argv"
-    exe = parts[0].strip('"')
-    base = Path(exe).name.lower()
-    if base in _BLOCKED_BASENAMES:
-        return None, f"blocked executable: {base}"
-    # msiexec is allowed only for uninstall operations. Registry-supplied
-    # install/repair/advertise commands must never be launched by UninstX.
-    if base == "msiexec.exe" or base == "msiexec":
-        args = [str(arg).strip().strip('"').lower() for arg in parts[1:]]
-        uninstall_flags = ("/x", "-x", "/uninstall", "-uninstall")
-        has_uninstall = any(
-            arg in uninstall_flags or arg.startswith(("/x{", "-x{"))
-            for arg in args
-        )
-        forbidden = ("/i", "-i", "/package", "-package", "/a", "-a", "/j", "-j", "/f", "-f")
-        if not has_uninstall:
-            return None, "msiexec rejected: uninstall flag /x or /uninstall required"
-        if any(arg == flag or arg.startswith(flag + "{") for arg in args for flag in forbidden):
-            return None, "msiexec rejected: install/repair flags are not allowed"
-        return parts, ""
-    # Require an existing .exe/.msi path when it looks like a path
-    p = Path(exe)
-    suffix = p.suffix.lower()
-    if suffix in {".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".com", ".scr"}:
-        return None, f"blocked uninstall script: {suffix}"
-    if suffix == ".msi":
-        return None, "direct MSI launch rejected: use msiexec /x"
-    if suffix in {".exe", ".msi"}:
-        if not p.is_file():
-            return None, f"uninstall binary not found: {exe}"
-    return parts, ""
-
-def sanitize_domains(domains: list, max_count: int = 50) -> tuple[list[str], list[str]]:
-    """Return (accepted, rejected_reasons)."""
-    ok: list[str] = []
-    bad: list[str] = []
-    for raw in domains or []:
-        d = str(raw).strip().lower().rstrip(".")
-        if not d:
-            continue
-        if "://" in d or "/" in d or "\\" in d or " " in d:
-            bad.append(f"{d}: path/url rejected")
-            continue
-        if d.startswith("."):
-            d = d[1:]
-        if d in _PROTECTED_DOMAINS or any(d.endswith("." + p) for p in _PROTECTED_DOMAINS):
-            bad.append(f"{d}: protected domain")
-            continue
-        if not _DOMAIN_RE.match(d):
-            bad.append(f"{d}: invalid hostname")
-            continue
-        if d not in ok:
-            ok.append(d)
-        if len(ok) >= max_count:
-            break
-    return ok, bad
 
 def safe_resolve_under(path: str | Path, allowed_roots: list[Path] | None = None) -> Path | None:
     """Resolve path; optionally require it under one of allowed_roots."""
@@ -201,12 +71,6 @@ def safe_resolve_under(path: str | Path, allowed_roots: list[Path] | None = None
         return None
     return p
 
-def is_probably_user_data_path(path: Path) -> bool:
-    """Allow open_folder only for real existing paths (no UNC crazy)."""
-    s = str(path)
-    if s.startswith("\\\\"):
-        return False
-    return path.exists()
 
 def is_blocked_system_path(path: Path) -> bool:
     """True for Windows / Program Files trees (takeown / ACL jail)."""
@@ -259,32 +123,6 @@ def member_path_safe(member: str) -> bool:
         return False
     return True
 
-def assert_extract_contained(dest: Path, created_paths: list[Path]) -> tuple[bool, str]:
-    """Verify every created path stays under dest; caller should delete escapes."""
-    try:
-        root = dest.resolve()
-    except (OSError, RuntimeError):
-        return False, "invalid destination"
-    for raw in created_paths:
-        try:
-            p = Path(raw).resolve()
-            p.relative_to(root)
-        except (OSError, RuntimeError, ValueError):
-            return False, f"path escaped destination: {raw}"
-    return True, ""
-
-def collect_tree_paths(root: Path) -> list[Path]:
-    """List all files/dirs under root (for post-extract scan)."""
-    out: list[Path] = []
-    if not root.exists():
-        return out
-    for dirpath, dirnames, filenames in os.walk(root):
-        base = Path(dirpath)
-        for d in dirnames:
-            out.append(base / d)
-        for f in filenames:
-            out.append(base / f)
-    return out
 
 class ConfirmGate:
     """Short-lived host-side confirmation tokens (UI confirm alone is not enough)."""

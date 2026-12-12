@@ -195,25 +195,6 @@ def resolve_suite_app_python_host(name: str) -> Path | None:
     return None
 
 
-def resolve_suite_app_exe(name: str) -> Path | None:
-    """Legacy fallback — still jails app name; prefer cmd/host via launch_suite_app."""
-    app_name = _safe_app_name(name)
-    if not app_name:
-        return None
-    for root in _suite_candidate_roots():
-        folder = _app_folder(root, app_name)
-        if folder is None:
-            continue
-        preferred = folder / f"{app_name}.exe"
-        if preferred.is_file():
-            return preferred
-        for p in sorted(folder.glob("*.exe")):
-            low = p.name.lower()
-            if p.is_file() and "uninstall" not in low and "setup" not in low:
-                return p
-    return None
-
-
 def launch_suite_app(name: str) -> dict:
     # Sibling apps live in folders the user can write to: they start with the
     # user's normal rights, never with the hub's admin rights.
