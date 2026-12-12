@@ -56,13 +56,31 @@ function Get-AuditResultLang {
     return 'fr'
 }
 
+# The allowlist edited in the app is saved with the logs and baselines (user data
+# folder), never in the app folder: installed, that folder is under Program Files
+# and is replaced by each update. Until one is saved, the shipped list applies.
+$script:AuditAllowUserPath = $null
+
+function Set-AuditAllowUserPath {
+    param([string]$Path)
+    $script:AuditAllowUserPath = $Path
+}
+
+function Get-AuditAllowListPath {
+    param([string]$Root)
+    if ($script:AuditAllowUserPath -and (Test-Path -LiteralPath $script:AuditAllowUserPath)) {
+        return $script:AuditAllowUserPath
+    }
+    return (Join-Path $Root 'lists\audit-allow.txt')
+}
+
 function Initialize-AuditCore {
     param([string]$Root)
     $script:AuditRoot = $Root
     $script:AuditSignatureCache = @{}
     $script:AuditFindingCounter = 0
     $script:AuditAllowPatterns = @()
-    $allowPath = Join-Path $Root 'lists\audit-allow.txt'
+    $allowPath = Get-AuditAllowListPath -Root $Root
     if (Test-Path -LiteralPath $allowPath) {
         Get-Content -LiteralPath $allowPath -Encoding UTF8 -ErrorAction SilentlyContinue |
             Where-Object { $_ -and $_.Trim() -and -not $_.Trim().StartsWith('#') } |
@@ -325,11 +343,16 @@ function Save-AuditAllowList {
         [Parameter(Mandatory)][string]$Root,
         [Parameter(Mandatory)][string[]]$Patterns
     )
-    $dir = Join-Path $Root 'lists'
+    if ($script:AuditAllowUserPath) {
+        $path = $script:AuditAllowUserPath
+        $dir = Split-Path -Parent $path
+    } else {
+        $dir = Join-Path $Root 'lists'
+        $path = Join-Path $dir 'audit-allow.txt'
+    }
     if (-not (Test-Path -LiteralPath $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
-    $path = Join-Path $dir 'audit-allow.txt'
     $header = @(
         '# WinAudit allowlist - un motif par ligne'
         '# Exemples: C:\Program Files\*\*  |  chrome|*\Google\Chrome\*'
@@ -343,7 +366,7 @@ function Save-AuditAllowList {
 
 function Get-AuditAllowListPatterns {
     param([string]$Root)
-    $path = Join-Path $Root 'lists\audit-allow.txt'
+    $path = Get-AuditAllowListPath -Root $Root
     if (-not (Test-Path -LiteralPath $path)) { return @() }
     return @(
         Get-Content -LiteralPath $path -Encoding UTF8 -ErrorAction SilentlyContinue |

@@ -45,6 +45,7 @@ $logsDir = if ($env:WINAUDIT_LOGS_DIR) { $env:WINAUDIT_LOGS_DIR } else { Join-Pa
 if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir -Force | Out-Null }
 $lastPath = Join-Path $logsDir 'last-result.json'
 $progressPath = Join-Path $logsDir 'scan-progress.json'
+Set-AuditAllowUserPath (Join-Path $logsDir 'audit-allow.txt')
 
 function Write-ApiResponse {
     param($Obj)

@@ -130,7 +130,7 @@ class WinAuditBridge:
                 stdout_b, stderr_b = proc.communicate(timeout=3600)
             except subprocess.TimeoutExpired:
                 self._kill_proc(proc)
-                return {"ok": False, "error": "Timeout (scan trop long)", "data": None}
+                return {"ok": False, "error": tr("Délai dépassé (scan trop long)", "Timed out (scan took too long)"), "data": None}
 
             if track_as_scan:
                 with self._scan_lock:
@@ -337,7 +337,7 @@ class WinAuditBridge:
     def get_scan_result(self) -> dict:
         with self._scan_lock:
             if self._scan_running:
-                return {"ok": False, "error": "Scan encore en cours", "data": None}
+                return {"ok": False, "error": tr("Scan encore en cours", "A scan is still running"), "data": None}
             if self._scan_cancelled:
                 return {"ok": False, "error": "cancelled", "data": {"cancelled": True}}
             if self._scan_error:

@@ -13,6 +13,6 @@ Opened in your browser: github.com (release page) and discord.com.
 
 Local only: FileGuard, CertView and the dashboard only read this PC. The metrics server listens on 127.0.0.1 and needs a key created at each start. WebView2 runs in private mode.
 
-Stored on your PC: %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json (language, colour, version check) and %LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\ (last scan, baselines and exported reports: they describe your PC, keep them private). The paths are listed above with a copy button.
+Stored on your PC: %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json (language, colour, version check) and %LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\ (last scan, baselines, exported reports and your allow list: they describe your PC, keep them private). The paths are listed above with a copy button.
 
 To erase everything: uninstall or delete the app folder, then delete %LOCALAPPDATA%\PCCommand\Hub-Securite\ (and %LOCALAPPDATA%\Mr-Aurevo-X\ if you use no other Mr-Aurevo-X app). Full details: PRIVACY.md.

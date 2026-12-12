@@ -39,7 +39,7 @@ This page describes exactly what PC Command | Security (repository `Mr-Aurevo-X/
 | Location | Content |
 |----------|---------|
 | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Language, accent colour, update check on/off. Shared with other Mr-Aurevo-X apps. |
-| `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` | WinAudit results: the last scan, baselines you save and the reports you export (JSON, HTML, text). They describe your PC (programs, services, startup items, accounts, connections), so keep them private. |
+| `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` | WinAudit results: the last scan, baselines you save and the reports you export (JSON, HTML, text) and your allow list (`audit-allow.txt`, once you edit it). They describe your PC (programs, services, startup items, accounts, connections), so keep them private. |
 | `%TEMP%` | Short-lived files used to exchange data with WinAudit, deleted after each call. |
 
 FileGuard's **take ownership** (only when you confirm it) changes the owner and permissions of the folder you choose. It is the only change the app makes to Windows; it writes nothing else outside the folders above.

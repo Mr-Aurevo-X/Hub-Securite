@@ -13,6 +13,6 @@ Ouverts dans ton navigateur : github.com (page de version) et discord.com.
 
 Local uniquement : FileGuard, CertView et le tableau de bord lisent seulement ce PC. Le serveur de métriques écoute sur 127.0.0.1 et demande une clé créée à chaque démarrage. WebView2 tourne en mode privé.
 
-Stocké sur ton PC : %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json (langue, couleur, vérif. de version) et %LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\ (dernier scan, références et rapports exportés : ils décrivent ton PC, garde-les privés). Les chemins sont listés plus haut avec un bouton de copie.
+Stocké sur ton PC : %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json (langue, couleur, vérif. de version) et %LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\ (dernier scan, références, rapports exportés et ta liste blanche : ils décrivent ton PC, garde-les privés). Les chemins sont listés plus haut avec un bouton de copie.
 
 Pour tout effacer : désinstalle ou supprime le dossier de l’app, puis supprime %LOCALAPPDATA%\PCCommand\Hub-Securite\ (et %LOCALAPPDATA%\Mr-Aurevo-X\ si tu n’utilises aucune autre app Mr-Aurevo-X). Détails complets : PRIVACY.md.
