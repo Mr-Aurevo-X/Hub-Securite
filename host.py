@@ -119,7 +119,8 @@ def main() -> None:
         url = f"{url}#{view}"
     js_guard.install()
     webview_data.drop_webview2_env()
-    storage = webview_data.data_folder(app_dir(), elevated=is_admin())
+    elevated = is_admin()
+    webview_data.install(webview_data.data_folder(app_dir(), elevated), elevated)
     api = Api()
     _start_hub_metrics(api)
     create_tool_window(
@@ -130,7 +131,7 @@ def main() -> None:
         height=DEFAULT_HEIGHT,
         background_color="#030304",
     )
-    webview.start(private_mode=True, storage_path=str(storage))
+    webview.start(private_mode=True)
 
 
 if __name__ == "__main__":
