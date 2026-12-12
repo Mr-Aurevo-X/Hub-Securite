@@ -118,6 +118,7 @@ def main() -> None:
     if view:
         url = f"{url}#{view}"
     js_guard.install()
+    webview_data.drop_webview2_env()
     storage = webview_data.data_folder(app_dir(), elevated=is_admin())
     api = Api()
     _start_hub_metrics(api)

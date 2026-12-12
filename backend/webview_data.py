@@ -11,6 +11,19 @@ from pathlib import Path
 FOLDER = "WebView2"
 
 
+def drop_webview2_env() -> list[str]:
+    """Remove the WEBVIEW2_* variables from this process.
+
+    WebView2 reads them to pick its browser folder, extra browser arguments
+    (a remote debugging port, for example) or its data folder. Any program the
+    user runs can set them in HKCU\\Environment; an app running as
+    administrator must not take them."""
+    names = [n for n in os.environ if n.upper().startswith("WEBVIEW2_")]
+    for name in names:
+        os.environ.pop(name, None)
+    return names
+
+
 def data_folder(app_dir: Path, elevated: bool) -> Path:
     """Folder given to WebView2 for its data (pywebview empties it on close).
 
