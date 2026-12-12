@@ -17,12 +17,6 @@ from typing import Any
 
 import unelevated
 
-try:
-    import msvcrt
-except ImportError:  # pragma: no cover — hubs are Windows-only
-    msvcrt = None  # type: ignore[assignment]
-
-
 SUPPORT_URLS: dict[str, str] = {
     "discord": "https://discord.com/users/406891052516114442",
 }
