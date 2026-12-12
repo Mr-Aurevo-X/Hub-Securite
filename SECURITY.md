@@ -56,6 +56,12 @@ the SmartScreen warning on unsigned builds.
   `C:\Program Files\Hub-Securite\`, where only administrators can change files, and moves an
   older copy installed anywhere else.
 - WinAudit's NetMap button only starts a launcher installed under Program Files.
+- The page reaches the backend only through a fixed list of method names
+  (`backend/js_guard.py`); any other name, private ones included, is refused.
+- WebView2 keeps its data in `C:\Program Files\Hub-Securite\WebView2\` (only administrators
+  can change it), never in `%TEMP%` (`backend/webview_data.py`). `WEBVIEW2_*` environment
+  variables are ignored, so a program cannot point the elevated window at another browser or
+  open a debugging port.
 
 ## Use the installer
 

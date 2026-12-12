@@ -32,7 +32,7 @@ This page describes exactly what PC Command | Security (repository `Mr-Aurevo-X/
 
 - FileGuard, CertView and the dashboard read Windows settings, files and certificates on this PC only.
 - The dashboard can read live metrics from a small server bound to `127.0.0.1` (this PC only). It needs a random key created at each start, so other programs and web pages cannot read it.
-- The interface is shown by Microsoft Edge WebView2 in private mode: cookies and site storage are not kept between runs.
+- The interface is shown by Microsoft Edge WebView2 in private mode: cookies and site storage are not kept between runs. Its working data goes to the `WebView2` folder inside the app's folder, emptied when the app closes and removed on uninstall.
 
 ## What is stored on your PC
 

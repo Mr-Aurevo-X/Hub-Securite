@@ -11,7 +11,7 @@ Only when you start them
 
 Opened in your browser: github.com (release page) and discord.com.
 
-Local only: FileGuard, CertView and the dashboard only read this PC. The metrics server listens on 127.0.0.1 and needs a key created at each start. WebView2 runs in private mode.
+Local only: FileGuard, CertView and the dashboard only read this PC. The metrics server listens on 127.0.0.1 and needs a key created at each start. WebView2 runs in private mode; its working data stays in the app's folder and is emptied when the app closes.
 
 Stored on your PC: %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json (language, colour, version check) and %LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\ (last scan, baselines, exported reports and your allow list: they describe your PC, keep them private). The paths are listed above with a copy button.
 
