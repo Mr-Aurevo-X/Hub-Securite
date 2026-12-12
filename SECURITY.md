@@ -58,12 +58,22 @@ the SmartScreen warning on unsigned builds.
 - WinAudit's NetMap button only starts a launcher installed under Program Files.
 - The page reaches the backend only through a fixed list of method names
   (`backend/js_guard.py`); any other name, private ones included, is refused.
-- WebView2 keeps its data in `C:\Program Files\Hub-Securite\WebView2\` (only administrators
-  can change it), never in `%TEMP%` (`backend/webview_data.py`). Its browser is started with
-  `--do-not-de-elevate`, so it keeps the hub's rights instead of running with the user's normal
-  rights, where any program of the user could reach the page. `WEBVIEW2_*` environment
-  variables are ignored, so a program cannot point the window at another browser or open a
-  debugging port.
+- WebView2 runs its browser with the user's normal rights even when the hub is elevated
+  (Microsoft's design; `--do-not-de-elevate` does not prevent it), so its profile must stay
+  writable by the user. When elevated, the hub keeps it in
+  `%ProgramData%\Mr-Aurevo-X\Hub-Securite\WebView2\<user SID>` (`backend/admin_folders.py`):
+  `%ProgramData%` comes from the Windows API, every folder is created with its rights already
+  set (SYSTEM and administrators full control, users read only), a link or a folder owned by
+  anyone else is refused (the hub then stops with a message), a plain folder the same user
+  created first is taken over on its own handle only, and only the last folder lets the user
+  write inside it. The hub writes nothing in that folder and does not empty it on close: an
+  elevated delete in a folder the user can write to could be sent elsewhere by a link. Never
+  `%TEMP%`, never the program folder.
+- Because that browser runs with the user's rights, a program of the same user could reach
+  the page; what the page can ask the elevated backend is limited by the fixed method list
+  above.
+- `WEBVIEW2_*` environment variables are ignored, so a program cannot point the window at
+  another browser or open a debugging port.
 
 ## Use the installer
 

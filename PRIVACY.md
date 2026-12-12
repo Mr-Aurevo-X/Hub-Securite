@@ -32,7 +32,7 @@ This page describes exactly what PC Command | Security (repository `Mr-Aurevo-X/
 
 - FileGuard, CertView and the dashboard read Windows settings, files and certificates on this PC only.
 - The dashboard can read live metrics from a small server bound to `127.0.0.1` (this PC only). It needs a random key created at each start, so other programs and web pages cannot read it.
-- The interface is shown by Microsoft Edge WebView2 in private mode: cookies and site storage are not kept between runs. Its working data goes to the `WebView2` folder inside the app's folder, emptied when the app closes and removed on uninstall.
+- The interface is shown by Microsoft Edge WebView2 in private mode: cookies and site storage are not kept between runs. Its working data (browser profile) goes to `%ProgramData%\Mr-Aurevo-X\Hub-Securite\WebView2\<your user ID>`, in folders only administrators can change, and stays there after the app closes.
 
 ## What is stored on your PC
 
@@ -40,6 +40,7 @@ This page describes exactly what PC Command | Security (repository `Mr-Aurevo-X/
 |----------|---------|
 | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Language, accent colour, update check on/off. Shared with other Mr-Aurevo-X apps. |
 | `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` | WinAudit results: the last scan, baselines you save and the reports you export (JSON, HTML, text) and your allow list (`audit-allow.txt`, once you edit it). They describe your PC (programs, services, startup items, accounts, connections), so keep them private. |
+| `%ProgramData%\Mr-Aurevo-X\Hub-Securite\WebView2\` | The WebView2 browser profile, one folder per Windows user. It is kept after uninstall: the uninstaller, which runs as administrator, deletes nothing in a folder you can write to. |
 | `%TEMP%` | Short-lived files used to exchange data with WinAudit, deleted after each call. |
 
 FileGuard's **take ownership** (only when you confirm it) changes the owner and permissions of the folder you choose. It is the only change the app makes to Windows; it writes nothing else outside the folders above.
@@ -47,7 +48,7 @@ FileGuard's **take ownership** (only when you confirm it) changes the owner and 
 ## How to remove everything
 
 1. Uninstall the app from Windows Settings → Apps (installer version), or delete the folder that contains `Launch-Hub-Securite.exe` (portable version).
-2. Delete `%LOCALAPPDATA%\PCCommand\Hub-Securite\`.
+2. Delete `%LOCALAPPDATA%\PCCommand\Hub-Securite\` and `%ProgramData%\Mr-Aurevo-X\Hub-Securite\` (needs administrator rights).
 3. If you use no other Mr-Aurevo-X app, also delete `%LOCALAPPDATA%\Mr-Aurevo-X\` and `%LOCALAPPDATA%\PCCommand\`.
 
 ## Contact
