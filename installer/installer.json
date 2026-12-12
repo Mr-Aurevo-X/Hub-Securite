@@ -1,12 +1,16 @@
 {
-  "_comment": "Inno Setup settings read by installer/Build-Installer.ps1. appId is permanent: never change it. The source exe is built by Build.ps1 (Build.cmd).",
+  "_comment": "Inno Setup settings read by installer/Build-Installer.ps1. appId is permanent: never change it. The source folder is built by Build.ps1 (Build.cmd). The app runs as administrator: programFilesOnly keeps it under Program Files and moves an older install found elsewhere.",
   "appName": "Hub-Securite",
   "appId": "26C303AC-3A59-4AD4-AD30-2377119285D4",
   "exeName": "Launch-Hub-Securite.exe",
-  "layout": "onefile",
-  "source": "dist/Launch-Hub-Securite.exe",
+  "layout": "onedir",
+  "source": "dist/Launch-Hub-Securite",
   "icon": "brand-icon.ico",
   "privileges": "admin",
+  "programFilesOnly": true,
+  "installDelete": [
+    "_internal"
+  ],
   "url": "https://github.com/Mr-Aurevo-X/Hub-Securite",
   "extraFiles": [
     "LICENSE",

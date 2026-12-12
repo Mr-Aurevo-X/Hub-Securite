@@ -33,6 +33,9 @@
 #ifndef CloseRunningApp
   #define CloseRunningApp 0
 #endif
+#ifndef ProgramFilesOnly
+  #define ProgramFilesOnly 0
+#endif
 
 ; AppId must be "{{GUID}" in [Setup] ("{{" = literal "{").
 #define AppIdEsc "{{" + AppGuid + "}"
@@ -57,8 +60,15 @@ VersionInfoCopyright=(c) {#Publisher}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
+#if ProgramFilesOnly
+; programFilesOnly: the app runs as administrator, so it lives only under
+; Program Files, a folder that only administrators can change.
+DisableDirPage=yes
+UsePreviousAppDir=no
+#else
 DisableDirPage=auto
 UsePreviousAppDir=yes
+#endif
 UsePreviousLanguage=yes
 ShowLanguageDialog=auto
 
@@ -203,11 +213,65 @@ begin
 end;
 #endif
 
+#if ProgramFilesOnly
+// An older install of this AppId found outside {autopf}\<AppName> (a folder
+// chosen by hand, or a per-user install) is uninstalled first, so no copy of the
+// admin app stays in a folder a normal user can change. User settings live in
+// %LOCALAPPDATA% / %APPDATA% and are not touched by the uninstaller.
+function MovePreviousInstall(RootKey: Integer): String;
+var
+  Key, Prev, Target, Uninst: String;
+  RC, I: Integer;
+begin
+  Result := '';
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1';
+  if not RegQueryStringValue(RootKey, Key, 'Inno Setup: App Path', Prev) then Exit;
+  Prev := RemoveBackslashUnlessRoot(Trim(Prev));
+  Target := RemoveBackslashUnlessRoot(ExpandConstant('{autopf}\{#AppName}'));
+  if (Prev = '') or (CompareText(Prev, Target) = 0) then Exit;
+  Log('programFilesOnly: previous install in ' + Prev + ', target ' + Target);
+  if not RegQueryStringValue(RootKey, Key, 'UninstallString', Uninst) then Uninst := '';
+  Uninst := RemoveQuotes(Trim(Uninst));
+  if (Uninst <> '') and FileExists(Uninst) then
+  begin
+    if Exec(Uninst, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, RC) then
+      Log(Format('programFilesOnly: old uninstaller exit code %d', [RC]))
+    else
+      Log('programFilesOnly: unable to start the old uninstaller: ' + SysErrorMessage(RC));
+    for I := 1 to 20 do
+    begin
+      if not FileExists(AddBackslash(Prev) + '{#ExeName}') then Break;
+      Sleep(500);
+    end;
+  end;
+  if FileExists(AddBackslash(Prev) + '{#ExeName}') then
+  begin
+    if ActiveLanguage() = 'fr' then
+      Result := 'Une ancienne installation de {#AppName} se trouve dans :' + #13#10 + Prev + #13#10 +
+                'Elle n''a pas pu ' + #$00EA + 'tre d' + #$00E9 + 'sinstall' + #$00E9 + 'e. D' + #$00E9 + 'sinstallez-la depuis Param' + #$00E8 + 'tres > Applications (vos r' + #$00E9 + 'glages sont gard' + #$00E9 + 's), puis relancez.'
+    else
+      Result := 'An older install of {#AppName} is in:' + #13#10 + Prev + #13#10 +
+                'It could not be uninstalled. Uninstall it from Settings > Apps (your settings are kept), then run this again.';
+  end;
+end;
+
+function MovePreviousInstalls(): String;
+begin
+  Result := MovePreviousInstall(HKLM64);
+  if Result = '' then Result := MovePreviousInstall(HKLM32);
+  if Result = '' then Result := MovePreviousInstall(HKCU);
+end;
+#endif
+
 // Runs in interactive AND silent mode, before any file is copied.
 // Returning a non-empty string aborts the install with that message.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+#if ProgramFilesOnly
+  Result := MovePreviousInstalls();
+  if Result <> '' then Exit;
+#endif
 #if CloseRunningApp
   CloseInstalledApp();
   if InstalledAppIsRunning() then Result := StillRunningMessage();

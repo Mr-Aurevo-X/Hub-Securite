@@ -233,6 +233,9 @@ $lines.Add(('#define PrereqWebView2 {0}' -f [int]$webview2))
 $lines.Add(('#define DesktopIconChecked {0}' -f [int][bool](Get-Prop $cfg 'desktopIconChecked' $false)))
 $lines.Add(('#define RunAfterInstall {0}' -f [int][bool](Get-Prop $cfg 'runAfterInstall' $true)))
 $lines.Add(('#define CloseRunningApp {0}' -f [int][bool](Get-Prop $cfg 'closeRunningApp' $false)))
+$pfOnly = [bool](Get-Prop $cfg 'programFilesOnly' $false)
+if ($pfOnly -and $privileges -ne 'admin') { throw "installer.json: programFilesOnly needs privileges 'admin'" }
+$lines.Add(('#define ProgramFilesOnly {0}' -f [int]$pfOnly))
 $paramsFile = Join-Path $workDir 'params.iss'
 [IO.File]::WriteAllText($paramsFile, (($lines -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
 

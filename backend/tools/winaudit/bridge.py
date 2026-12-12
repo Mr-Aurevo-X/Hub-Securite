@@ -29,7 +29,7 @@ def logs_root(root: Path | None = None) -> Path:
     """Where scans write logs, baselines and reports.
 
     Frozen exe (installed or portable): %LOCALAPPDATA%\\PCCommand\\Hub-Securite\\winaudit,
-    because the PyInstaller onefile bundle lives in a temp folder deleted on exit.
+    because the app folder (Program Files when installed) holds code only, never data.
     Dev (Lancer.cmd): <winaudit>/logs, as before. WINAUDIT_LOGS_DIR overrides both.
     """
     override = os.environ.get(LOGS_DIR_ENV, "").strip()

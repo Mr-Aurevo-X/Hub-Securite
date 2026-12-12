@@ -3,14 +3,17 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 <#
 .SYNOPSIS
-  Build dist\Launch-Hub-Securite.exe and dist\Launch-Hub-Securite.zip from this folder alone.
+  Build dist\Launch-Hub-Securite\ (exe + _internal) and dist\Launch-Hub-Securite.zip from this folder alone.
 
 .DESCRIPTION
   1. Creates .venv (Python 3.11+) and installs requirements.txt (pinned, PyInstaller included).
   2. Regenerates THIRD_PARTY_NOTICES.md, then copies ui\ and backend\ to build\stage, Git-tracked files only when this is a Git
      checkout (local logs, settings and caches never end up in the exe).
-  3. Runs PyInstaller (one file, no console, asks for admin rights at start).
-  4. Packs the exe with version.json and the legal files into the portable zip.
+  3. Runs PyInstaller in one-folder mode (no console, asks for admin rights at start). The app runs as
+     administrator, so it is never built as a single self-extracting file: that would unpack into %TEMP%,
+     a folder any program of the session can write to. Installed under Program Files, every file it
+     loads stays in a folder only administrators can change.
+  4. Packs that folder with version.json and the legal files into the portable zip.
   With -Setup it then builds dist\Hub-Securite-Setup-<version>.exe (needs Inno Setup 6).
 
 .PARAMETER Setup
@@ -134,7 +137,7 @@ Write-VersionResource $verFile $version
 # 3. PyInstaller
 $pyiArgs = @(
   "-m", "PyInstaller", "--noconfirm", "--clean",
-  "--onefile", "--noconsole", "--uac-admin", "--noupx",
+  "--onedir", "--noconsole", "--uac-admin", "--noupx",
   "--name", $AppName,
   "--paths", $Root, "--paths", (Join-Path $Root "backend"),
   "--add-data", ("{0};ui" -f (Join-Path $stage "ui")),
@@ -161,14 +164,17 @@ try {
 } finally {
   $env:PYINSTALLER_CONFIG_DIR = $prevCfg
 }
-$exe = Join-Path $Dist "$AppName.exe"
+$appDir = Join-Path $Dist $AppName
+$exe = Join-Path $appDir "$AppName.exe"
 if (-not (Test-Path -LiteralPath $exe)) { throw "Missing $exe" }
+$oldExe = Join-Path $Dist "$AppName.exe"
+if (Test-Path -LiteralPath $oldExe) { Remove-Item -LiteralPath $oldExe -Force }
 
 # 4. Portable zip
 $zipStage = Join-Path $Build "zip"
 if (Test-Path -LiteralPath $zipStage) { Remove-Item -LiteralPath $zipStage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $zipStage | Out-Null
-Copy-Item -LiteralPath $exe -Destination $zipStage
+Copy-Item -Path (Join-Path $appDir "*") -Destination $zipStage -Recurse
 Copy-Item -LiteralPath (Join-Path $Root "version.json") -Destination $zipStage
 foreach ($name in $ZipExtras) {
   $src = Join-Path $Root $name

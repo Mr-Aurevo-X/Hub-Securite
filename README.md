@@ -26,7 +26,7 @@ A local security toolbox for Windows: who locks or owns a file, which certificat
 Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest):
 
 - **`Hub-Securite-Setup-<version>.exe`**: the installer. It asks for administrator rights, installs to `C:\Program Files\Hub-Securite\` and adds a Start menu shortcut (desktop shortcut optional). Uninstall it from Windows Settings › Apps. To update, run the newer installer: a running copy is closed first and your settings are kept.
-- **`Launch-Hub-Securite.zip`**: the portable version. Unzip it anywhere and run `Launch-Hub-Securite.exe`.
+- **`Launch-Hub-Securite.zip`**: the portable version. Unzip it and run `Launch-Hub-Securite.exe`. ⚠️ The app runs as administrator: from a folder your account can change, any program running as you could tamper with it and gain administrator rights. **Prefer the installer** (see [SECURITY.md](SECURITY.md)).
 
 Check the download against the SHA-256 published with the release:
 
@@ -60,7 +60,7 @@ You need Windows 10 or 11, Python 3.11 or later (64-bit) and, for the installer,
 .\Build.cmd
 ```
 
-This creates `.venv` from `requirements.txt`, regenerates `THIRD_PARTY_NOTICES.md`, then builds `dist\Launch-Hub-Securite.exe` and `dist\Launch-Hub-Securite.zip` with PyInstaller. Add the installer:
+This creates `.venv` from `requirements.txt`, regenerates `THIRD_PARTY_NOTICES.md`, then builds the app folder `dist\Launch-Hub-Securite\` (PyInstaller one-folder mode) and `dist\Launch-Hub-Securite.zip`. Add the installer:
 
 ```powershell
 .\Build.cmd setup

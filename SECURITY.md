@@ -51,9 +51,15 @@ the SmartScreen warning on unsigned builds.
   `Host` names.
 - Links opened in the browser are allowlisted in `backend/hub_update.py`.
 
-## Known limitation
+- The app is built as a folder (PyInstaller one-folder mode), never as a single self-extracting
+  file: it does not unpack code into `%TEMP%`. The installer always puts it in
+  `C:\Program Files\Hub-Securite\`, where only administrators can change files, and moves an
+  older copy installed anywhere else.
+- WinAudit's NetMap button only starts a launcher installed under Program Files.
 
-The official build is a single PyInstaller executable. At start it unpacks itself into a
-temporary folder of the current user (`%TEMP%\_MEI…`) and runs from there with administrator
-rights. A program already running as the same user could change those files while the app runs.
-Run the app only on an account you trust.
+## Use the installer
+
+The app runs with administrator rights, so every file it loads must sit in a folder that only
+administrators can change. **Use the installer.** The portable zip runs from wherever you unzip
+it, usually a folder that any program running under your account can change: such a program
+could alter the app's files and gain administrator rights the next time you start it.
