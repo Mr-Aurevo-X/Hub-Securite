@@ -47,8 +47,8 @@ the SmartScreen warning on unsigned builds.
   and links) start **without** administrator rights (`backend/unelevated.py`).
 - Take ownership needs a short-lived confirmation token issued by the backend (`ConfirmGate` in
   `backend/security.py`), not only a dialog in the page, and refuses system folders.
-- The metrics server listens on `127.0.0.1` only, needs a per-session key and refuses other
-  `Host` names.
+- The metrics server listens on `127.0.0.1` only, owns its port alone (`SO_EXCLUSIVEADDRUSE`),
+  needs a per-session key and refuses other `Host` names.
 - Links opened in the browser are allowlisted in `backend/hub_update.py`.
 
 - The app is built as a folder (PyInstaller one-folder mode), never as a single self-extracting
@@ -59,9 +59,11 @@ the SmartScreen warning on unsigned builds.
 - The page reaches the backend only through a fixed list of method names
   (`backend/js_guard.py`); any other name, private ones included, is refused.
 - WebView2 keeps its data in `C:\Program Files\Hub-Securite\WebView2\` (only administrators
-  can change it), never in `%TEMP%` (`backend/webview_data.py`). `WEBVIEW2_*` environment
-  variables are ignored, so a program cannot point the elevated window at another browser or
-  open a debugging port.
+  can change it), never in `%TEMP%` (`backend/webview_data.py`). Its browser is started with
+  `--do-not-de-elevate`, so it keeps the hub's rights instead of running with the user's normal
+  rights, where any program of the user could reach the page. `WEBVIEW2_*` environment
+  variables are ignored, so a program cannot point the window at another browser or open a
+  debugging port.
 
 ## Use the installer
 

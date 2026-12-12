@@ -6,10 +6,10 @@
 - Security: RepoRadar runs Git, and the app opens reports, folders, links and sibling apps, with your normal user rights instead of the app's admin rights.
 - Security: system tools (PowerShell, icacls, takeown, cmd, taskkill…) start from their full System32 path, and PowerShell loads only the modules that ship with Windows.
 - Security: the FileGuard path reaches PowerShell as data, never as code; take ownership refuses every system folder (Windows, Program Files, ProgramData, drive roots, `C:\Users`).
-- Security: the local metrics server needs a key created at each start; WinAudit opens only report files; the built app only loads its own bundled interface.
+- Security: the local metrics server needs a key created at each start and owns its port alone (no other program can listen on it too); WinAudit opens only report files; the built app only loads its own bundled interface.
 - Security: WinAudit's NetMap button only starts a launcher installed under Program Files, never one found in a folder any user can write to.
 - Security: the page can call only the app functions it uses. The window library let a page reach internal objects of the app by name (for example a script WinAudit runs as administrator); every call from the page is now checked against a fixed list.
-- Security: WebView2 keeps its working data in the app's folder under Program Files (`WebView2`, removed on uninstall) instead of `%TEMP%`, and ignores `WEBVIEW2_*` variables (another browser, a debugging port) that any program can set for the user.
+- Security: WebView2 keeps its working data in the app's folder under Program Files (`WebView2`, removed on uninstall) instead of `%TEMP%`, keeps its browser elevated with the app, and ignores `WEBVIEW2_*` variables (another browser, a debugging port) that any program can set for the user.
 - Security: the app is now built as a folder instead of a single self-extracting exe, so it no longer unpacks code into `%TEMP%`. The installer always installs it under `C:\Program Files\Hub-Securite\` and removes an older copy installed in another folder (settings are kept). The portable zip stays available, with a warning: prefer the installer.
 - The whole app is available in French and English: every screen, message, WinAudit finding and report, About, legal texts and the donation dialog. A test keeps both languages in step.
 - CertView shows certificate expiry as a date in the chosen language.
