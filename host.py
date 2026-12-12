@@ -23,6 +23,7 @@ for _p in (_HUB_ROOT, _BACKEND):
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
+import js_guard  # noqa: E402
 
 DEFAULT_WIDTH = 1120
 DEFAULT_HEIGHT = 740
@@ -88,8 +89,8 @@ def _start_hub_metrics(api: Api) -> None:
     except Exception as exc:  # noqa: BLE001
         print(f"[metrics] start failed: {exc}")
         return
-    if hasattr(api, "set_metrics_endpoint"):
-        api.set_metrics_endpoint(host, port)
+    if hasattr(api, "_set_metrics_endpoint"):
+        api._set_metrics_endpoint(host, port)
     else:
         api._metrics_host = host
         api._metrics_port = int(port)
@@ -115,6 +116,7 @@ def main() -> None:
     view = (args.view or "").strip().lstrip("#")
     if view:
         url = f"{url}#{view}"
+    js_guard.install()
     api = Api()
     _start_hub_metrics(api)
     create_tool_window(

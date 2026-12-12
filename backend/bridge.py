@@ -48,7 +48,7 @@ class FileGuardApi:
         self._window: Any = None
         self._session_root: Path | None = None
 
-    def set_window(self, window: Any) -> None:
+    def _set_window(self, window: Any) -> None:
         self._window = window
 
     def _set_session_root(self, path: str | Path | None) -> None:
@@ -283,7 +283,7 @@ $soon = @($certs | Where-Object { $_.NotAfter -lt $now.AddDays(30) -and $_.NotAf
         return base
 
     def list_modules(self) -> dict:
-        return {"ok": True, "modules": self._hub.module_catalog()}
+        return {"ok": True, "modules": self._hub._module_catalog()}
 
 def _audit_age_days(gen: Any) -> float | None:
     if gen is None:
@@ -327,11 +327,11 @@ class Api(WindowChromeMixin):
         self.reporadar = RepoRadarApi()
         self.winaudit = WinAuditApi()
 
-    def set_window(self, window: Any) -> None:
-        WindowChromeMixin.set_window(self, window)
-        self.fileguard.set_window(window)
+    def _set_window(self, window: Any) -> None:
+        WindowChromeMixin._set_window(self, window)
+        self.fileguard._set_window(window)
 
-    def module_catalog(self) -> list[dict]:
+    def _module_catalog(self) -> list[dict]:
         return [
             {
                 "id": "fileguard",
@@ -384,7 +384,7 @@ class Api(WindowChromeMixin):
             "path": str(hub_update.user_settings_path()),
         }
 
-    def set_metrics_endpoint(self, host: str = "127.0.0.1", port: int = 0) -> dict:
+    def _set_metrics_endpoint(self, host: str = "127.0.0.1", port: int = 0) -> dict:
         h = (host or "127.0.0.1").strip().lower()
         if h not in ("127.0.0.1", "localhost", "::1"):
             return {"ok": False, "error": "metrics host must be loopback"}
