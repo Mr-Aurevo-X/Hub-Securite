@@ -24,6 +24,7 @@ for _p in (_HUB_ROOT, _BACKEND):
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 import js_guard  # noqa: E402
+import webview_data  # noqa: E402
 
 DEFAULT_WIDTH = 1120
 DEFAULT_HEIGHT = 740
@@ -117,6 +118,7 @@ def main() -> None:
     if view:
         url = f"{url}#{view}"
     js_guard.install()
+    storage = webview_data.data_folder(app_dir(), elevated=is_admin())
     api = Api()
     _start_hub_metrics(api)
     create_tool_window(
@@ -127,7 +129,7 @@ def main() -> None:
         height=DEFAULT_HEIGHT,
         background_color="#030304",
     )
-    webview.start()
+    webview.start(private_mode=True, storage_path=str(storage))
 
 
 if __name__ == "__main__":
