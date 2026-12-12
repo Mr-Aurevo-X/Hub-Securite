@@ -176,9 +176,6 @@ class WinAuditApi:
     def get_scan_result(self) -> dict:
         return self._bridge.get_scan_result()
 
-    def is_admin(self) -> bool:
-        return _is_admin()
-
     def open_path(self, path: str) -> dict:
         return self._bridge.open_path(path)
 
@@ -221,17 +218,6 @@ class DashboardApi:
 
     def __init__(self, hub: "Api") -> None:
         self._hub = hub
-
-    def get_metrics_url(self) -> dict:
-        """URL of embedded localhost metrics API for Accueil live UI."""
-        host = getattr(self._hub, "_metrics_host", "127.0.0.1") or "127.0.0.1"
-        port = int(getattr(self._hub, "_metrics_port", 0) or 0)
-        if port <= 0:
-            return {"ok": False, "url": "", "error": "metrics offline"}
-        from metrics_server import ACCESS_KEY
-
-        host_url = f"[{host}]" if ":" in host else host
-        return {"ok": True, "url": f"http://{host_url}:{port}/api/metrics?k={ACCESS_KEY}"}
 
     def get_kpis(self) -> dict:
         base: dict[str, Any] = {
@@ -397,9 +383,6 @@ class Api(WindowChromeMixin):
             "language": lang,
             "path": str(hub_update.user_settings_path()),
         }
-
-    def is_admin(self) -> dict:
-        return {"ok": True, "admin": is_admin()}
 
     def set_metrics_endpoint(self, host: str = "127.0.0.1", port: int = 0) -> dict:
         h = (host or "127.0.0.1").strip().lower()
