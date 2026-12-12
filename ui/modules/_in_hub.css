@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Mr-Aurevo-X
  */
-/* Shared native in-hub module chrome (UninstX-grade) â€” no nested windows */
+/* Shared in-hub module chrome — no nested windows */
 
 .hub-inhub {
   display: flex;

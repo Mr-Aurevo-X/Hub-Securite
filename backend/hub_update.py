@@ -141,7 +141,7 @@ def resolve_hub_exe_dir(hub_id: str | None = None) -> Path | None:
     Frozen / shipped: parent of ``sys.executable`` — wherever the user put it
     (Desktop, USB, Downloads, Programs…). That is the path shown in About.
 
-    Dev (Lancer.cmd): search common locations for the exe; never return monorepo.
+    From source (Lancer.cmd): search the usual install folders for the exe.
     """
     if getattr(sys, "frozen", False):
         try:
@@ -206,7 +206,7 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
     Install path = real folder of the running / found Launch-Hub-*.exe
     (Desktop, USB, …) — never a invented Programs path.
     """
-    _ = app_dir  # API compat — never surface SoT/clone in About
+    _ = app_dir
     hub_key = normalize_hub_id(hub_id or "")
     entries: list[dict[str, Any]] = []
 

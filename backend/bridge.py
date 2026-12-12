@@ -30,7 +30,6 @@ from tools.winaudit.bridge import WinAuditBridge
 from security import PS_TRUSTED_MODULES, ConfirmGate, powershell_exe
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
 
-# _BACKEND already on sys.path (tools.* imports). No legacy modules/ path.
 
 def _is_admin() -> bool:
     try:

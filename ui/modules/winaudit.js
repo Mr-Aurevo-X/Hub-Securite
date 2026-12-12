@@ -8,7 +8,7 @@
  * Segments: Overview / Heuristics / Network / Chains / Timeline / Logs
  *
  * Action bar lives OUTSIDE hub-inhub-body so segment swaps never wipe
- * Start scan / Export / A4 report / Whitelist (SoT parity).
+ * Start scan / Export / A4 report / Whitelist.
  */
 import { mountModuleShell, waitNs, esc, unwrapData, pollUntil } from "./_in_hub.js";
 import { t, locale } from "../i18n.js";
