@@ -92,13 +92,14 @@ VSVersionInfo(
   ffi=FixedFileInfo(filevers=($n), prodvers=($n), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable('040904B0', [
+      StringStruct('Comments', 'Source: https://github.com/Mr-Aurevo-X/Hub-Securite'),
       StringStruct('CompanyName', 'Mr-Aurevo-X'),
-      StringStruct('FileDescription', 'Hub-Securite'),
+      StringStruct('FileDescription', 'PC Command | Security'),
       StringStruct('FileVersion', '$Version'),
       StringStruct('InternalName', '$AppName'),
       StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo-X. GPL-3.0-or-later.'),
       StringStruct('OriginalFilename', '$AppName.exe'),
-      StringStruct('ProductName', 'Hub-Securite'),
+      StringStruct('ProductName', 'PC Command | Security'),
       StringStruct('ProductVersion', '$Version')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
