@@ -11,6 +11,7 @@
 - Security: the app is now built as a folder instead of a single self-extracting exe, so it no longer unpacks code into `%TEMP%`. The installer always installs it under `C:\Program Files\Hub-Securite\` and removes an older copy installed in another folder (settings are kept). The portable zip stays available, with a warning: prefer the installer.
 - The whole app is available in French and English: every screen, message, WinAudit finding and report, About, legal texts and the donation dialog. A test keeps both languages in step.
 - CertView shows certificate expiry as a date in the chosen language.
+- WinAudit keeps your edited allow list with its other data (`%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit`), so updates no longer reset it.
 - About shows the version, the GPL notice, the source code link and the absence of warranty; the privacy text lists every connection (GitHub check, WinAudit reverse DNS, RepoRadar fetch) and the WinAudit data folder.
 - The donation dialog shows the donation terms and notes that XRP needs no destination tag and XLM no memo.
 - The release check identifies the app in its User-Agent.
