@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import unelevated
-from security import system_exe
+from security import is_under_program_files, system_exe
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -152,14 +152,14 @@ def resolve_suite_app_cmd(name: str) -> Path | None:
             continue
         for fname in candidates:
             p = folder / fname
-            if not p.is_file():
+            if not p.is_file() or not is_under_program_files(p):
                 continue
             if _cmd_has_launcher_mark(p):
                 return p
             unmarked.append(p)
         # any Lancer*.cmd with mark
         for p in sorted(folder.glob("Lancer*.cmd")):
-            if not p.is_file():
+            if not p.is_file() or not is_under_program_files(p):
                 continue
             if _cmd_has_launcher_mark(p):
                 return p
@@ -186,19 +186,22 @@ def resolve_suite_app_python_host(name: str) -> Path | None:
             Path("host.py"),
         ):
             p = folder / rel
-            if p.is_file():
+            if p.is_file() and is_under_program_files(p):
                 return p
     return None
 
 
 def launch_suite_app(name: str) -> dict:
-    # Sibling apps live in folders the user can write to: they start with the
-    # user's normal rights, never with the hub's admin rights.
+    # The page can ask for this while the hub runs as administrator: only a
+    # launcher installed under Program Files (writable by administrators only)
+    # is started, and always with the user's normal rights.
     child_env = dict(os.environ)
     child_env[ENV_ACCENT] = (os.environ.get(ENV_ACCENT) or "").strip() or resolve_suite_accent()
     child_env[ENV_LANG] = (os.environ.get(ENV_LANG) or "").strip() or resolve_suite_language()
 
     cmd = resolve_suite_app_cmd(name)
+    if cmd is not None and not is_under_program_files(cmd):
+        return {"ok": False, "error": f"Lanceur refuse (hors Program Files): {cmd}"}
     if cmd is not None:
         try:
             unelevated.spawn([system_exe("cmd.exe"), "/c", str(cmd)], cwd=str(cmd.parent), env=child_env)
@@ -207,6 +210,8 @@ def launch_suite_app(name: str) -> dict:
             return {"ok": False, "error": str(exc)}
 
     host_py = None if getattr(sys, "frozen", False) else resolve_suite_app_python_host(name)
+    if host_py is not None and not is_under_program_files(host_py):
+        return {"ok": False, "error": f"Lanceur refuse (hors Program Files): {host_py}"}
     if host_py is not None:
         try:
             cwd = host_py.parent.parent if host_py.parent.name.lower() == "host" else host_py.parent
@@ -215,4 +220,4 @@ def launch_suite_app(name: str) -> dict:
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
 
-    return {"ok": False, "error": f"Application introuvable ou lanceur non marque: {name}"}
+    return {"ok": False, "error": f"Application introuvable dans Program Files: {name}"}

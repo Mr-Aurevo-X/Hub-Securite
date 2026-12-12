@@ -31,6 +31,54 @@ def system_exe(name: str) -> str:
     return os.path.join(system32(), name)
 
 
+_FOLDERID_PROGRAM_FILES = (
+    "{905E63B6-C1BF-494E-B29C-65B732D3D21A}",  # ProgramFiles
+    "{6D809377-6AF0-444B-8957-A3773F02200E}",  # ProgramFilesX64
+    "{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}",  # ProgramFilesX86
+)
+
+
+def program_files_roots() -> list[Path]:
+    """Program Files folders, asked from Windows (not from environment
+    variables): only administrators can write there."""
+    roots: list[Path] = []
+    try:
+        shell32 = ctypes.windll.shell32
+        ole32 = ctypes.windll.ole32
+    except (AttributeError, OSError):
+        return roots
+    for fid in _FOLDERID_PROGRAM_FILES:
+        guid = (ctypes.c_byte * 16)()
+        if ole32.CLSIDFromString(ctypes.c_wchar_p(fid), ctypes.byref(guid)) != 0:
+            continue
+        out = ctypes.c_wchar_p()
+        if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) == 0 and out.value:
+            try:
+                root = Path(out.value).resolve()
+            except OSError:
+                root = None
+            ole32.CoTaskMemFree(out)
+            if root is not None and root.is_dir() and root not in roots:
+                roots.append(root)
+    return roots
+
+
+def is_under_program_files(path: str | Path) -> bool:
+    """True when path, links followed, lies inside a Program Files folder."""
+    try:
+        target = Path(path).resolve(strict=True)
+    except OSError:
+        return False
+    for root in program_files_roots():
+        try:
+            target.relative_to(root)
+        except ValueError:
+            continue
+        if target != root:
+            return True
+    return False
+
+
 def powershell_exe() -> str:
     return os.path.join(system32(), "WindowsPowerShell", "v1.0", "powershell.exe")
 
