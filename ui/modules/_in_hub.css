@@ -280,6 +280,10 @@
   color: var(--ok, #3dd68c);
 }
 
+.hub-inhub .status.warn {
+  color: var(--warn, #e0a84a);
+}
+
 .hub-inhub .confirm-overlay {
   position: fixed;
   inset: 0;

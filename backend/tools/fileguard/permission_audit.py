@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Mr-Aurevo-X
 
-"""PermissionAudit logic — ACL via Get-Acl / takeown+icacls."""
+"""PermissionAudit logic — ACL via Get-Acl; take ownership without following links (ownership.py)."""
 from __future__ import annotations
 
 import json
@@ -20,9 +20,10 @@ from security import (  # noqa: E402
     is_blocked_system_path,
     powershell_exe,
     safe_resolve_under,
-    system_exe,
 )
 from lang import tr  # noqa: E402
+import admin_folders  # noqa: E402
+from tools.fileguard.ownership import take_ownership_tree  # noqa: E402
 
 
 def _ps_json(script: str, timeout: int = 120, env: dict[str, str] | None = None) -> Any:
@@ -54,19 +55,6 @@ def _ps_json(script: str, timeout: int = 120, env: dict[str, str] | None = None)
         return json.loads(out)
     except json.JSONDecodeError:
         return {"raw": out, "stderr": err, "returncode": proc.returncode}
-
-
-def _run_cmd(args: list[str], timeout: int = 300) -> tuple[int, str, str]:
-    proc = subprocess.run(
-        args,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout,
-        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-    )
-    return proc.returncode, (proc.stdout or "").strip(), (proc.stderr or "").strip()
 
 
 def get_acl(folder_path: str) -> dict:
@@ -136,16 +124,18 @@ def take_ownership(
         if not fp.exists():
             return {"ok": False, "error": tr("Chemin introuvable", "Path not found")}
         target = str(fp)
-        rc1, out1, err1 = _run_cmd([system_exe("takeown.exe"), "/F", target, "/R", "/D", "Y"])
-        user = os.environ.get("USERNAME") or ""
-        rc2, out2, err2 = _run_cmd(
-            [system_exe("icacls.exe"), target, "/grant", f"{user}:(OI)(CI)F", "/T", "/C"]
-        )
-        if rc1 != 0 and rc2 != 0:
-            return {
-                "ok": False,
-                "error": (err1 or err2 or out1 or out2 or "takeown/icacls failed").strip(),
-            }
-        return {"ok": True, "path": target, "admin": True}
+        # Not takeown /R + icacls /T: both follow junctions placed inside the folder.
+        counts = take_ownership_tree(fp, admin_folders.current_user_sid())
+        if not counts["changed"]:
+            return {"ok": False, "error": counts["first_error"] or tr("Aucun élément modifié", "Nothing changed")}
+        return {
+            "ok": True,
+            "path": target,
+            "admin": True,
+            "changed": counts["changed"],
+            "skippedLinks": counts["links"],
+            "skippedHardLinks": counts["hardlinks"],
+            "errors": counts["errors"],
+        }
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

@@ -282,9 +282,10 @@ const DICT = {
     fgOwner: "Propriétaire : {owner}",
     fgApiMissing: "API fileguard indisponible.",
     fgTakeownConfirm:
-      "Prendre possession récursivement ? Cette opération remplace les ACL actuelles par votre compte.",
+      "Prendre possession récursivement ? Ton compte devient propriétaire du dossier et de son contenu, avec le contrôle total ajouté aux droits existants. Les liens et jonctions sont laissés tels quels.",
     fgConfirmDenied: "Confirmation refusée",
     fgTakeownOk: "Possession prise.",
+    fgTakeownSkipped: "Possession prise : {changed} éléments. Laissés tels quels : {links} liens ou jonctions, {hard} fichiers à liens multiples, {errors} erreurs.",
     // ── CertView ──────────────────────────────────────────────────────────────
     cvSubtitle: "Certificats CurrentUser\\My — lecture seule",
     cvFilterPh: "Filtrer sujet / émetteur / empreinte…",
@@ -607,9 +608,10 @@ const DICT = {
     fgOwner: "Owner: {owner}",
     fgApiMissing: "fileguard API unavailable.",
     fgTakeownConfirm:
-      "Take ownership recursively? This replaces current ACLs with your account.",
+      "Take ownership recursively? Your account becomes the owner of the folder and its content, with full control added to the existing rights. Links and junctions are left as they are.",
     fgConfirmDenied: "Confirmation denied",
     fgTakeownOk: "Ownership taken.",
+    fgTakeownSkipped: "Ownership taken: {changed} items. Left as they are: {links} links or junctions, {hard} files with several hard links, {errors} errors.",
     // ── CertView ──────────────────────────────────────────────────────────────
     cvSubtitle: "Certificates CurrentUser\\My — read-only",
     cvFilterPh: "Filter subject / issuer / thumbprint…",

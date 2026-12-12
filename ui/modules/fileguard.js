@@ -220,7 +220,18 @@ export async function mount(root) {
           setStatus(res?.error || t("commonFail"), "error");
           return;
         }
-        setStatus(t("fgTakeownOk"), "ok");
+        const left = (res.skippedLinks || 0) + (res.skippedHardLinks || 0) + (res.errors || 0);
+        setStatus(
+          left
+            ? t("fgTakeownSkipped", {
+                changed: res.changed ?? 0,
+                links: res.skippedLinks ?? 0,
+                hard: res.skippedHardLinks ?? 0,
+                errors: res.errors ?? 0,
+              })
+            : t("fgTakeownOk"),
+          left ? "warn" : "ok",
+        );
         await doScan();
       } catch (e) {
         setStatus(String(e), "error");
