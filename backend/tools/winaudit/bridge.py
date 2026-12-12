@@ -21,6 +21,12 @@ from security import powershell_exe, safe_open_path, system_exe
 _REPORT_EXTS = {".json", ".txt", ".html", ".htm", ".csv", ".log"}
 
 def assets_root() -> Path:
+    # Built app: Python code is compiled into the exe, the PowerShell engine is
+    # shipped as data under <app>\_internal\backend\tools\winaudit.
+    if getattr(sys, "frozen", False):
+        bundled = Path(getattr(sys, "_MEIPASS", "")) / "backend" / "tools" / "winaudit"
+        if bundled.is_dir():
+            return bundled
     return Path(__file__).resolve().parent
 
 LOGS_DIR_ENV = "WINAUDIT_LOGS_DIR"

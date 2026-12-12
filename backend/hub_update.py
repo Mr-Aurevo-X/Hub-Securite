@@ -539,14 +539,11 @@ def open_support_url(kind: str) -> dict[str, Any]:
         return {"ok": False, "error": str(exc), "url": url}
 
 def _crypto_json_candidates() -> list[Path]:
-    here = Path(__file__).resolve().parent
-    return [
-        here / _CRYPTO_JSON_NAME,
-        here.parent / _CRYPTO_JSON_NAME,
-        Path(getattr(sys, "_MEIPASS", "")) / _CRYPTO_JSON_NAME
-        if getattr(sys, "_MEIPASS", None)
-        else Path(),
-    ]
+    # Only the copy shipped with the app: never a file found next to it or in
+    # a parent folder, where another program could swap the addresses.
+    if getattr(sys, "frozen", False):
+        return [Path(getattr(sys, "_MEIPASS", "")) / "backend" / _CRYPTO_JSON_NAME]
+    return [Path(__file__).resolve().parent / _CRYPTO_JSON_NAME]
 
 def load_crypto_donations() -> list[dict[str, Any]]:
     """Load allowlisted crypto tip addresses from adjacent JSON (SoT sync)."""
