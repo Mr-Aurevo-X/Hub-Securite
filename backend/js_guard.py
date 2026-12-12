@@ -76,7 +76,8 @@ def is_allowed(func_name: Any) -> bool:
 def make_guard(original: Callable[..., Any]) -> Callable[..., Any]:
     def guarded_js_bridge_call(window: Any, func_name: Any, param: Any, value_id: Any) -> Any:
         if not is_allowed(func_name):
-            _log.warning("Refused a call from the page: %r", func_name)
+            # Name only, cut short: never the parameters the page sent.
+            _log.warning("Refused a call from the page: %r", str(func_name)[:80])
             return None
         return original(window, func_name, param, value_id)
 

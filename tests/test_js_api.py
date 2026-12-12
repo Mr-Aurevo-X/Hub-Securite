@@ -67,6 +67,8 @@ def test_guard_refuses_private_and_unlisted_names(tmp_path):
         "__class__",
         "dashboard._hub._set_metrics_endpoint",
         "certview.list_certs.__call__",
+        "_x.y",
+        "not_a_method",
         None,
         ["winaudit.run"],
     ):
@@ -84,3 +86,13 @@ def test_install_puts_the_guard_in_front_of_pywebview(monkeypatch):
     monkeypatch.setattr(util, "js_bridge_call", util.js_bridge_call)
     js_guard.install()
     assert getattr(util.js_bridge_call, "_hub_guard", False)
+
+
+def test_every_allowed_method_resolves_through_pywebview(tmp_path, monkeypatch):
+    """Each listed name still reaches a bound method of the bridge the way pywebview looks it up."""
+    api = _api(tmp_path, monkeypatch)
+    for name in sorted(js_guard.PAGE_METHODS):
+        obj = api
+        for part in name.split("."):
+            obj = getattr(obj, part, None)
+        assert inspect.ismethod(obj), name
