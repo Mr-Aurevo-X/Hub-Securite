@@ -1,5 +1,18 @@
 # Changelog — PC Command | Security
 
+## 2.1.0
+
+- **License changed to GPL-3.0-or-later.** Versions 2.0.6 and earlier stay under the PolyForm Noncommercial License 1.0.0. Source files carry SPDX headers; `THIRD_PARTY_NOTICES.md` lists every bundled component with its license text.
+- Security: RepoRadar runs Git, and the app opens reports, folders, links and sibling apps, with your normal user rights instead of the app's admin rights.
+- Security: system tools (PowerShell, icacls, takeown, cmd, taskkill…) start from their full System32 path, and PowerShell loads only the modules that ship with Windows.
+- Security: the FileGuard path reaches PowerShell as data, never as code; take ownership refuses every system folder (Windows, Program Files, ProgramData, drive roots, `C:\Users`).
+- Security: the local metrics server needs a key created at each start; WinAudit opens only report files; the built app only loads its own bundled interface.
+- About shows the version, the GPL notice, the source code link and the absence of warranty; the privacy text lists every connection (GitHub check, WinAudit reverse DNS, RepoRadar fetch) and the WinAudit data folder.
+- The donation dialog shows the donation terms and notes that XRP needs no destination tag and XLM no memo.
+- The release check identifies the app in its User-Agent.
+- Built from this repository alone with `Build.cmd`; tests (`pytest`) and lint (`ruff`) included. The installer shows the GPL on its license page and ships `THIRD_PARTY_NOTICES.md` and `TRADEMARK.md`.
+- Issue forms for bugs and ideas; pull requests are not accepted; security reports go through GitHub private advisories.
+
 ## 2.0.6
 
 - Clean build: the hub is now built from its own virtual environment with only its runtime dependencies (pywebview, psutil, nvidia-ml-py, pyperclip); build tools are no longer bundled.
