@@ -4,16 +4,18 @@
 
 - **License changed to GPL-3.0-or-later.** Versions 2.0.6 and earlier stay under the PolyForm Noncommercial License 1.0.0. Source files carry SPDX headers; `THIRD_PARTY_NOTICES.md` lists every bundled component with its license text.
 - Security: RepoRadar runs Git, and the app opens reports, folders, links and sibling apps, with your normal user rights instead of the app's admin rights.
-- Security: system tools (PowerShell, icacls, takeown, cmd, taskkill…) start from their full System32 path, and PowerShell loads only the modules that ship with Windows.
+- Security: system tools (PowerShell, cmd, taskkill…) start from their full System32 path, and PowerShell loads only the modules that ship with Windows.
 - Security: the FileGuard path reaches PowerShell as data, never as code; take ownership refuses every system folder (Windows, Program Files, ProgramData, drive roots, `C:\Users`).
 - Security: the local metrics server needs a key created at each start and owns its port alone (no other program can listen on it too); WinAudit opens only report files; the built app only loads its own bundled interface.
 - Security: WinAudit's NetMap button only starts a launcher installed under Program Files, never one found in a folder any user can write to.
 - Security: the page can call only the app functions it uses. The window library let a page reach internal objects of the app by name (for example a script WinAudit runs as administrator); every call from the page is now checked against a fixed list.
 - Security: WebView2 keeps its working data in `%ProgramData%\Mr-Aurevo-X\Hub-Securite\WebView2\<user>`, in folders only administrators control, instead of `%TEMP%`, and ignores `WEBVIEW2_*` variables (another browser, a debugging port) that any program can set for the user.
+- Security: run as administrator, the app writes nothing in a folder you can change (`%LOCALAPPDATA%`, `%TEMP%`), where a link could send its writes elsewhere. Its settings and WinAudit data (last scan, baselines, reports, allow list, exchange files) go to `%ProgramData%\Mr-Aurevo-X\Hub-Securite\Data\<user>`, which only administrators can change; your allow list is copied there once. The shared `user-settings.json` is only read, and refused if it is a link. `WINAUDIT_LOGS_DIR` is ignored when elevated.
+- Security: take ownership no longer uses `takeown /R` and `icacls /T`, which followed junctions inside the chosen folder (and `takeown /D Y` failed on French Windows). Each item is now changed on its own, without following links; links, junctions and files with several hard links are left as they are and counted.
 - Security: the app is now built as a folder instead of a single self-extracting exe, so it no longer unpacks code into `%TEMP%`. The installer always installs it under `C:\Program Files\Hub-Securite\` and removes an older copy installed in another folder (settings are kept). The portable zip stays available, with a warning: prefer the installer.
 - The whole app is available in French and English: every screen, message, WinAudit finding and report, About, legal texts and the donation dialog. A test keeps both languages in step.
 - CertView shows certificate expiry as a date in the chosen language.
-- WinAudit keeps your edited allow list with its other data (`%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit`), so updates no longer reset it.
+- WinAudit keeps your edited allow list with its other data, so updates no longer reset it.
 - About shows the version, the GPL notice, the source code link and the absence of warranty; the privacy text lists every connection (GitHub check, WinAudit reverse DNS, RepoRadar fetch) and the WinAudit data folder.
 - The donation dialog shows the donation terms and notes that XRP needs no destination tag and XLM no memo.
 - The release check identifies the app in its User-Agent.

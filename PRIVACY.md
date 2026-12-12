@@ -38,17 +38,24 @@ This page describes exactly what PC Command | Security (repository `Mr-Aurevo-X/
 
 | Location | Content |
 |----------|---------|
-| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Language, accent colour, update check on/off. Shared with other Mr-Aurevo-X apps. |
-| `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` | WinAudit results: the last scan, baselines you save and the reports you export (JSON, HTML, text) and your allow list (`audit-allow.txt`, once you edit it). They describe your PC (programs, services, startup items, accounts, connections), so keep them private. |
-| `%ProgramData%\Mr-Aurevo-X\Hub-Securite\WebView2\` | The WebView2 browser profile, one folder per Windows user. It is kept after uninstall: the uninstaller, which runs as administrator, deletes nothing in a folder you can write to. |
-| `%TEMP%` | Short-lived files used to exchange data with WinAudit, deleted after each call. |
+The app normally runs as administrator. It then writes nothing in a folder you can change (`%LOCALAPPDATA%`, `%TEMP%`…): a link placed there could send an administrator write somewhere else.
 
-FileGuard's **take ownership** (only when you confirm it) changes the owner and permissions of the folder you choose. It is the only change the app makes to Windows; it writes nothing else outside the folders above.
+| Location | Content |
+|----------|---------|
+| `%ProgramData%\Mr-Aurevo-X\Hub-Securite\Data\<your user ID>\` | Run as administrator: the app's own settings (`user-settings.json`: language, update check) and, in `winaudit\`, the WinAudit results: the last scan, baselines you save, the reports you export (JSON, HTML, text), your allow list (`audit-allow.txt`) and the short-lived files used to exchange data with WinAudit, deleted after each call. The results describe your PC (programs, services, startup items, accounts, connections), so keep them private. Only administrators can change this folder; you can read it. |
+| `%ProgramData%\Mr-Aurevo-X\Hub-Securite\WebView2\<your user ID>\` | The WebView2 browser profile. |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Settings shared with other Mr-Aurevo-X apps (language, accent colour, update check). Run as administrator, the app only reads it (and ignores it if it is a link); its own choices go to the `Data` folder above, and win. Run without administrator rights (`HUB_CAPTURE=1`), the app writes its choices here. |
+| `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` | Where versions before 2.1.0, and the app run without administrator rights, keep WinAudit results. Run as administrator, the app reads only the allow list there, once, to copy it to the `Data` folder; it never changes this folder. |
+| `%TEMP%` | Run without administrator rights only: short-lived files used to exchange data with WinAudit, deleted after each call. |
+
+Both `%ProgramData%` folders are kept after uninstall: the uninstaller deletes nothing there.
+
+FileGuard's **take ownership** (only when you confirm it) makes your account the owner of the folder you choose and of what it really contains, and adds full control for your account to the existing rights. Links, junctions and files with several hard links are left as they are, so the change never reaches a folder outside the one you chose. It is the only change the app makes to Windows; it writes nothing else outside the folders above.
 
 ## How to remove everything
 
 1. Uninstall the app from Windows Settings → Apps (installer version), or delete the folder that contains `Launch-Hub-Securite.exe` (portable version).
-2. Delete `%LOCALAPPDATA%\PCCommand\Hub-Securite\` and `%ProgramData%\Mr-Aurevo-X\Hub-Securite\` (needs administrator rights).
+2. Delete `%ProgramData%\Mr-Aurevo-X\Hub-Securite\` (needs administrator rights) and `%LOCALAPPDATA%\PCCommand\Hub-Securite\`.
 3. If you use no other Mr-Aurevo-X app, also delete `%LOCALAPPDATA%\Mr-Aurevo-X\` and `%LOCALAPPDATA%\PCCommand\`.
 
 ## Contact

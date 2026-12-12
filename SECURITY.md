@@ -46,7 +46,11 @@ the SmartScreen warning on unsigned builds.
 - Programs that work on the user's own files (Git in RepoRadar, sibling apps, opening reports
   and links) start **without** administrator rights (`backend/unelevated.py`).
 - Take ownership needs a short-lived confirmation token issued by the backend (`ConfirmGate` in
-  `backend/security.py`), not only a dialog in the page, and refuses system folders.
+  `backend/security.py`), not only a dialog in the page, and refuses system folders. It does not
+  use `takeown /R` or `icacls /T`, which both follow junctions: `backend/tools/fileguard/ownership.py`
+  opens each item without following a link, checks its real path, sets the owner (the user SID
+  from the process token, not `USERNAME`) and adds a full-control entry on that handle only, and
+  leaves links, junctions and files with several hard links as they are.
 - The metrics server listens on `127.0.0.1` only, owns its port alone (`SO_EXCLUSIVEADDRUSE`),
   needs a per-session key and refuses other `Host` names.
 - Links opened in the browser are allowlisted in `backend/hub_update.py`.
@@ -74,6 +78,20 @@ the SmartScreen warning on unsigned builds.
   above.
 - `WEBVIEW2_*` environment variables are ignored, so a program cannot point the window at
   another browser or open a debugging port.
+- Elevated, the hub writes, creates and deletes nothing in a folder the user can change
+  (`%LOCALAPPDATA%`, `%TEMP%`): a junction there would send an administrator write elsewhere.
+  Its settings, WinAudit results, reports, allow list and the request and answer files exchanged
+  with WinAudit go to `%ProgramData%\Mr-Aurevo-X\Hub-Securite\Data\<user SID>`, created like
+  the WebView2 profile but with users read only. Files are written to a new file with a random
+  name (refused if it exists) and then renamed over the target. `WINAUDIT_LOGS_DIR`, which any
+  program can set for the user, is ignored. Files the user can change
+  (`%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`, the old allow list, `version.json`, the
+  sibling-app launchers) are only read, with a size limit, and refused when the path holds a
+  link or junction or the file has another hard link (`admin_folders.read_user_file`).
+- PowerShell children get `PSModuleAnalysisCachePath=nul`, so they keep no module cache under
+  `%LOCALAPPDATA%`. Windows itself still updates
+  `%LOCALAPPDATA%\Microsoft\Windows\PowerShell\StartupProfileData-NonInteractive` at each
+  PowerShell start; the hub cannot prevent that.
 
 ## Use the installer
 

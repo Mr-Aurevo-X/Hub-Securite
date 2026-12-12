@@ -48,7 +48,7 @@ Requirements: Windows 10 or 11, 64-bit. The app runs as administrator, because t
 - On its own, the app contacts only `api.github.com`, once at startup, to see whether a newer release exists. Turn it off in **About**.
 - A WinAudit scan looks up the names of the public IP addresses your PC is connected to (reverse DNS), through the DNS server Windows uses. While it checks signatures, Windows may contact certificate authorities.
 - RepoRadar **Fetch** contacts your repositories' remotes, with your own Git credentials.
-- Settings stay on this PC, in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`. WinAudit keeps its last scan, baselines and reports in `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\`: they describe your PC, keep them private.
+- Settings and data stay on this PC. Run as administrator, the app writes only in `%ProgramData%\Mr-Aurevo-X\Hub-Securite\Data\<your user ID>\` (its settings, and WinAudit's last scan, baselines and reports in `winaudit\`: they describe your PC, keep them private) and only reads `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`, shared with the other Mr-Aurevo-X apps. See [PRIVACY.md](PRIVACY.md).
 
 Every host and every file is listed in [PRIVACY.md](PRIVACY.md), with how to remove everything.
 
