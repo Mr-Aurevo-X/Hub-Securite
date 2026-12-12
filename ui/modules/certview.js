@@ -7,7 +7,15 @@
  * Bridge: pywebview.api.certview.*
  */
 import { mountModuleShell, waitNs, esc } from "./_in_hub.js";
-import { t } from "../i18n.js";
+import { t, locale } from "../i18n.js";
+
+// PowerShell 5.1 writes dates as "/Date(<ms>)/".
+function fmtDate(v) {
+  const m = /^\/Date\((-?\d+)\)\/$/.exec(String(v || ""));
+  const d = m ? new Date(Number(m[1])) : new Date(String(v || ""));
+  if (!v || Number.isNaN(d.getTime())) return String(v || "");
+  return d.toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric" });
+}
 
 export async function mount(root) {
   const { body, setStatus } = mountModuleShell(root, {
@@ -70,7 +78,7 @@ export async function mount(root) {
       tr.innerHTML = `
         <td class="wrap">${esc(r.Subject || "")}</td>
         <td class="wrap">${esc(r.Issuer || "")}</td>
-        <td>${esc(r.NotAfter || "")}</td>
+        <td>${esc(fmtDate(r.NotAfter))}</td>
         <td class="meta">${esc(r.Thumbprint || "")}</td>`;
       tbody.appendChild(tr);
     });
