@@ -8,7 +8,7 @@ actions only touch the user's own files: Git in the user's repos, opening a
 report, a folder or a web page. Those must not inherit the admin token,
 because a program running without admin rights can plant settings there
 (a repo's .git/config can name commands that Git runs) and would gain admin
-rights through the hub.
+rights through the hub. A right you lend is a right you no longer hold.
 
 When the hub is not elevated, everything runs the ordinary way.
 """

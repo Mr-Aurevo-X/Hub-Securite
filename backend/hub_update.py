@@ -17,6 +17,21 @@ from typing import Any
 
 import unelevated
 
+# Where this build comes from; sent as the User-Agent of the app's own requests.
+BUILD_ORIGIN = "https://github.com/Mr-Aurevo-X/Hub-Securite"
+_UA_CACHE: str | None = None
+
+
+def user_agent() -> str:
+    """Hub-Securite/<version> (+<BUILD_ORIGIN>)."""
+    global _UA_CACHE
+    if _UA_CACHE is None:
+        local = get_local_suite_version(Path(__file__).resolve().parent.parent) or ""
+        ver = normalize_version(local).lstrip("v") or "dev"
+        _UA_CACHE = f"Hub-Securite/{ver} (+{BUILD_ORIGIN})"
+    return _UA_CACHE
+
+
 SUPPORT_URLS: dict[str, str] = {
     "discord": "https://discord.com/users/406891052516114442",
 }
@@ -388,7 +403,7 @@ def _api_latest_release(repo: str) -> dict[str, Any]:
         url,
         headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": "PC-Command-HubReleaseNotice",
+            "User-Agent": user_agent(),
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
