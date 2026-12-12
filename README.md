@@ -1,78 +1,104 @@
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
-
 # PC Command | Security
 
-**Security** hub — files, certificates, repos, Windows audit. Posture Home (firewall / findings).  
-**Free for life** · **as local as possible** · **Mr-Aurevo-X**
+A local security toolbox for Windows: who locks or owns a file, which certificates you have, the state of your Git repositories, and a heuristic audit of Windows (WinAudit). Everything runs on your PC, with a confirmation before anything changes.
 
-## Preview
+[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/Hub-Securite?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
+![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
-| Home | WinAudit |
-|------|----------|
-| ![Home](docs/screenshots/dashboard.png) | ![WinAudit](docs/screenshots/winaudit.png) |
+![PC Command | Security](docs/screenshots/ui.png)
 
-## Modules
+## Features
 
-| Module | Role |
-|--------|------|
-| FileGuard | File integrity / guard |
-| CertView | Certificates |
-| RepoRadar | Repos on your PC · git Fetch only if you click |
-| **WinAudit** | Windows audit · score · findings |
+- **Home**: firewall state, certificates that expire soon and a summary of the last WinAudit scan, read-only. Home never starts a scan.
+- **FileGuard**: which process locks a file, the NTFS permissions (ACL) of a file or folder, and take ownership of a folder you choose. System folders (Windows, Program Files, ProgramData, drive roots, `C:\Users`) are refused.
+- **CertView**: the certificates of your personal store (`CurrentUser\My`), read-only, with their expiry dates.
+- **RepoRadar**: the Git repositories on your PC with their branch, uncommitted changes and ahead/behind counts. **Fetch** runs only when you click it. Git runs with your normal user rights, not the app's admin rights.
+- **WinAudit**: a read-only audit of Windows (startup entries, services, scheduled tasks, network connections, accounts, signatures and more) with findings, a score, a baseline to compare scans, an allow list and JSON, TXT and HTML reports.
+- Every action that changes the system (take ownership) asks for confirmation first.
+- French and English interface, chosen in the app.
+- No account, no telemetry.
 
-## Why this hub
+**This is not an antivirus.** WinAudit shows heuristic findings: a finding can be a false alarm, and a good score does not mean that your PC is safe or free of malware. See [TERMS.md](TERMS.md).
 
-- Free for life — no subscription, no account
-- As local as possible — FileGuard, CertView and WinAudit stay on your machine
-- **Unused module = no network egress**
-- Only voluntary egress: **RepoRadar → Fetch** to **your repos’** git remotes (if you click)
-- GitHub update check **opt-out** in About
-- Confirmation before system actions
-- UI FR | EN
-- Read-only posture Home
+## Download
 
-## On your PC
+Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest):
 
-| What | Where |
-|------|-------|
-| **App** | Installer `Hub-Securite-Setup-2.0.6.exe` → `C:\Program Files\Hub-Securite\` (or portable zip `Launch-Hub-Securite.zip`) |
-| Metadata | `%LOCALAPPDATA%\PCCommand\` |
-| Prefs | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared) |
-| WinAudit reports | `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\` (installed / portable exe) |
+- **`Hub-Securite-Setup-<version>.exe`**: the installer. It asks for administrator rights, installs to `C:\Program Files\Hub-Securite\` and adds a Start menu shortcut (desktop shortcut optional). Uninstall it from Windows Settings › Apps. To update, run the newer installer: a running copy is closed first and your settings are kept.
+- **`Launch-Hub-Securite.zip`**: the portable version. Unzip it anywhere and run `Launch-Hub-Securite.exe`.
 
-[Download the latest release](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest) · **v2.0.6**
+Check the download against the SHA-256 published with the release:
 
-## Install
+```powershell
+Get-FileHash .\Hub-Securite-Setup-2.1.0.exe -Algorithm SHA256
+```
 
-1. Download `Hub-Securite-Setup-2.0.6.exe` from the Releases page above  
-2. Run it: Windows asks for admin, Start menu shortcut (desktop optional)  
-3. Update: just run the newer setup (a running hub is closed automatically)  
-4. Uninstall: Windows Settings → Apps → Hub-Securite
+```bash
+sha256sum Hub-Securite-Setup-2.1.0.exe
+```
 
-**Portable (no install)**: `Launch-Hub-Securite.zip`, extract anywhere and run `Launch-Hub-Securite.exe`.
+The binaries are not Authenticode-signed, so Windows SmartScreen may warn about an unknown publisher: choose "More info" › "Run anyway", or build the app from source. The app needs the Microsoft Edge WebView2 runtime, which Windows 10 and 11 include.
 
-Windows may show a warning: binaries are **not signed**. That is **SmartScreen**, not an antivirus “virus” verdict.
+Requirements: Windows 10 or 11, 64-bit. The app runs as administrator, because take ownership and parts of WinAudit need it. RepoRadar needs [Git](https://git-scm.com/) if you want to use it.
 
-## Official version only
+## Privacy
 
-The only build I stand behind:
+- No telemetry, no account, no analytics.
+- On its own, the app contacts only `api.github.com`, once at startup, to see whether a newer release exists. Turn it off in **About**.
+- A WinAudit scan looks up the names of the public IP addresses your PC is connected to (reverse DNS), through the DNS server Windows uses. While it checks signatures, Windows may contact certificate authorities.
+- RepoRadar **Fetch** contacts your repositories' remotes, with your own Git credentials.
+- Settings stay on this PC, in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`. WinAudit keeps its last scan, baselines and reports in `%LOCALAPPDATA%\PCCommand\Hub-Securite\winaudit\`: they describe your PC, keep them private.
 
-**https://github.com/Mr-Aurevo-X/Hub-Securite**
+Every host and every file is listed in [PRIVACY.md](PRIVACY.md), with how to remove everything.
 
-A fork or modified copy elsewhere is **not** my version — I am not responsible for it.  
-Software **as is**, without warranty — see [LICENSE](LICENSE) and [PRIVACY.md](PRIVACY.md).
+## Build from source
 
-## Support (optional)
+You need Windows 10 or 11, Python 3.11 or later (64-bit) and, for the installer, [Inno Setup 6](https://jrsoftware.org/inno-setup).
 
-If you like the work, a coffee — otherwise just enjoy.
+```powershell
+.\Build.cmd
+```
 
-[![Discord](https://img.shields.io/badge/Discord-Mr--Aurevo--X-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=050807)](https://discord.com/users/406891052516114442)
-[![Crypto](https://img.shields.io/badge/Crypto-dons_·_tips-f7931a?style=for-the-badge&logo=bitcoin&logoColor=050807&labelColor=050807)](https://github.com/Mr-Aurevo-X#user-content-support)
+This creates `.venv` from `requirements.txt`, regenerates `THIRD_PARTY_NOTICES.md`, then builds `dist\Launch-Hub-Securite.exe` and `dist\Launch-Hub-Securite.zip` with PyInstaller. Add the installer:
 
----
+```powershell
+.\Build.cmd setup
+```
 
-Dreamed by **Mr-Aurevo-X**. Cursor made the dream real.
+It lands in `dist\Hub-Securite-Setup-<version>.exe`. Options (another Python, a fresh `.venv`): `Get-Help .\Build.ps1 -Detailed`.
+
+Run from source, then run the tests and the linter:
+
+```powershell
+.\Lancer.cmd
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\ruff check .
+```
+
+More: [RELEASES.md](RELEASES.md), [ISOLATION.md](ISOLATION.md).
+
+## Support the project
+
+If the app saves you time, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+
+## Security
+
+Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Issues are welcome (bugs, ideas); pull requests are not accepted. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-PolyForm Noncommercial 1.0.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Trademarks: [TRADEMARK.md](TRADEMARK.md). Terms of use: [TERMS.md](TERMS.md).
+PC Command | Security is free software under the GNU General Public License, version 3 or later: GPL-3.0-or-later, see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); name and logo in [TRADEMARK.md](TRADEMARK.md).
+
+Versions 2.0.6 and earlier were released under the PolyForm Noncommercial License 1.0.0 and stay under that licence.
+
+PC Command | Security is provided as is, without warranty of any kind.
+
+---
+
+https://mr-aurevo-x.github.io
