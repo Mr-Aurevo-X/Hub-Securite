@@ -128,6 +128,9 @@ def main() -> None:
         url = f"{url}#{view}"
     js_guard.install()
     webview_data.drop_webview2_env()
+    # PowerShell children (WinAudit, ACLs, certificates): no module analysis cache
+    # written under %LOCALAPPDATA% by the elevated process (Microsoft: "nul" disables it).
+    os.environ["PSModuleAnalysisCachePath"] = "nul"
     elevated = is_admin()
     try:
         folder = webview_data.data_folder(elevated)

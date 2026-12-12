@@ -68,6 +68,8 @@ const DICT = {
     aboutPathWinauditHint: "Dernier scan, références et rapports exportés — ils décrivent ton PC. À supprimer pour tout effacer.",
     aboutPathVersionHint: "version.json et métadonnées suite.",
     aboutPathSettingsHint: "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
+    aboutPathOwnSettings: "Préférences du hub (mode administrateur)",
+    aboutPathOwnSettingsHint: "Tes choix faits dans le hub lancé en administrateur ; ils priment sur le fichier partagé, que le hub lit seulement.",
     aboutPathInstallHint: "Dossier réel de l’exe lancé (Bureau, USB, Downloads…) — à supprimer pour désinstaller.",
     aboutPathInstallHintMissing:
       "Emplacement typique après extraction du zip Releases (absent en mode Lancer.cmd / SoT).",
@@ -391,6 +393,8 @@ const DICT = {
     aboutPathWinauditHint: "Last scan, baselines and exported reports — they describe your PC. Delete to erase everything.",
     aboutPathVersionHint: "version.json and suite metadata.",
     aboutPathSettingsHint: "Shared Mr-Aurevo-X file — keep if other apps still use it.",
+    aboutPathOwnSettings: "Hub preferences (administrator mode)",
+    aboutPathOwnSettingsHint: "Choices made in the hub run as administrator; they win over the shared file, which the hub only reads.",
     aboutPathInstallHint: "Real folder of the running exe (Desktop, USB, Downloads…) — delete to uninstall.",
     aboutPathInstallHintMissing:
       "Typical location after extracting the Releases zip (missing in Lancer.cmd / SoT mode).",
@@ -749,6 +753,7 @@ export function pathLabelFor(entry) {
   const map = {
     version: "aboutPathVersion",
     settings: "aboutPathSettings",
+    "settings-own": "aboutPathOwnSettings",
     app: "aboutPathInstall",
     "data-winaudit": "aboutPathWinaudit",
   };
@@ -765,6 +770,7 @@ export function pathHintFor(entry) {
   const map = {
     version: "aboutPathVersionHint",
     settings: "aboutPathSettingsHint",
+    "settings-own": "aboutPathOwnSettingsHint",
     app: "aboutPathInstallHint",
     "data-winaudit": "aboutPathWinauditHint",
   };

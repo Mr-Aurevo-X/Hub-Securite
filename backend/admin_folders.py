@@ -1,7 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Mr-Aurevo-X
 
-"""The WebView2 profile folder of the hub when it runs as administrator.
+"""Folders the hub uses when it runs as administrator.
+
+Rule: an elevated hub never creates, writes, replaces or deletes anything in a
+folder that programs without admin rights can change (%LOCALAPPDATA%, %TEMP%,
+a folder the user picked): a link (junction) placed there would turn that into
+an admin write elsewhere. Files the user can change are only read, without
+following a link (read_file_no_link), and checked.
+
+Elevated, the hub's own files (WinAudit results and reports, its settings, the
+files exchanged with the WinAudit engine) go to
+%ProgramData%\\Mr-Aurevo-X\\Hub-Securite\\Data\\<user SID>, created like the
+WebView2 folder below; only SYSTEM and administrators can change it, the user
+can read it (reports are opened from there).
+
+WebView2 profile:
 
 WebView2 lowers its own processes to the user's normal rights on launch
 ("de-elevation"), even when the hub is elevated, and --do-not-de-elevate does
@@ -28,6 +42,8 @@ The hub writes nothing inside it and does not empty it on close.
 from __future__ import annotations
 
 import ctypes
+import os
+import secrets
 import uuid
 from ctypes import wintypes
 from pathlib import Path
@@ -43,6 +59,8 @@ PARENT_SDDL = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)"
 # On the folder itself the user may list, add and delete what is inside
 # (0x1201ff: no DELETE, WRITE_DAC or WRITE_OWNER); inside it, modify (0x1301bf).
 LEAF_SDDL = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201ff;;;{sid})(A;OICIIO;0x1301bf;;;{sid})"
+# The hub's own files when elevated: SYSTEM and administrators full, the user reads.
+DATA_LEAF_SDDL = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;{sid})"
 
 _FOLDERID_PROGRAM_DATA = uuid.UUID("62AB5D82-FDC1-4DC3-A9DD-070D1D495D97")
 _INVALID_ATTRIBUTES = 0xFFFFFFFF
@@ -64,6 +82,7 @@ _OPEN_EXISTING = 3
 _FLAG_BACKUP_SEMANTICS = 0x02000000
 _FLAG_OPEN_REPARSE_POINT = 0x00200000
 _INVALID_HANDLE = ctypes.c_void_p(-1).value
+_GENERIC_READ = 0x80000000
 
 
 class FolderError(OSError):
@@ -105,6 +124,10 @@ def _kernel32():
                               wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
     k.CreateFileW.restype = wintypes.HANDLE
     k.GetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.POINTER(_FILE_INFO)]
+    k.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+    k.GetFinalPathNameByHandleW.restype = wintypes.DWORD
+    k.ReadFile.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
+                           ctypes.c_void_p]
     return k
 
 
@@ -286,6 +309,21 @@ def _protected_dir(path: Path, sddl: str, trusted: frozenset[str],
         raise FolderError(f"folder not owned by administrators: {path}")
 
 
+def _elevated_dir(kind: str, leaf_sddl: str, base: Path | None, user_sid: str | None,
+                  trusted: frozenset[str], parent_sddl: str, new_owner: str) -> Path:
+    base = program_data() if base is None else base
+    sid = current_user_sid() if user_sid is None else user_sid
+    if not sid.startswith("S-1-") or not all(p.isdigit() for p in sid[4:].split("-")):
+        raise FolderError("unexpected user SID")
+    folder = base
+    for part in (VENDOR, APP, kind):
+        folder = folder / part
+        _protected_dir(folder, parent_sddl, trusted, sid, new_owner)
+    leaf = folder / sid
+    _protected_dir(leaf, leaf_sddl.format(sid=sid), trusted, sid, new_owner)
+    return leaf
+
+
 def elevated_profile_dir(base: Path | None = None, user_sid: str | None = None,
                          trusted: frozenset[str] = TRUSTED_OWNERS, parent_sddl: str = PARENT_SDDL,
                          new_owner: str = "BA") -> Path:
@@ -293,14 +331,140 @@ def elevated_profile_dir(base: Path | None = None, user_sid: str | None = None,
 
     The arguments other than base and user_sid exist for the tests, which run
     without admin rights."""
-    base = program_data() if base is None else base
-    sid = current_user_sid() if user_sid is None else user_sid
-    if not sid.startswith("S-1-") or not all(p.isdigit() for p in sid[4:].split("-")):
-        raise FolderError("unexpected user SID")
-    folder = base
-    for part in (VENDOR, APP, "WebView2"):
-        folder = folder / part
-        _protected_dir(folder, parent_sddl, trusted, sid, new_owner)
-    leaf = folder / sid
-    _protected_dir(leaf, LEAF_SDDL.format(sid=sid), trusted, sid, new_owner)
-    return leaf
+    return _elevated_dir("WebView2", LEAF_SDDL, base, user_sid, trusted, parent_sddl, new_owner)
+
+
+def elevated_data_dir(base: Path | None = None, user_sid: str | None = None,
+                      trusted: frozenset[str] = TRUSTED_OWNERS, parent_sddl: str = PARENT_SDDL,
+                      new_owner: str = "BA") -> Path:
+    """Folder for the files an elevated hub writes: only administrators can change it."""
+    return _elevated_dir("Data", DATA_LEAF_SDDL, base, user_sid, trusted, parent_sddl, new_owner)
+
+
+def protected_subdir(leaf: Path, name: str, trusted: frozenset[str] | None = None) -> Path:
+    """A folder inside an elevated_data_dir() folder, with the same rights."""
+    if not name or any(c in name for c in '\\/:*?"<>|') or name in (".", ".."):
+        raise FolderError(f"bad folder name: {name!r}")
+    sid = leaf.name
+    folder = leaf / name
+    _protected_dir(folder, DATA_LEAF_SDDL.format(sid=sid), TRUSTED_OWNERS if trusted is None else trusted)
+    return folder
+
+
+def is_elevated() -> bool:
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except (AttributeError, OSError):
+        return False
+
+
+_data_dir: Path | None = None
+
+
+def data_dir() -> Path:
+    """The elevated hub's own folder (elevated_data_dir()), checked once, then kept.
+
+    Raises FolderError when it cannot be used safely; callers then write nothing."""
+    global _data_dir
+    if _data_dir is None:
+        _data_dir = elevated_data_dir()
+    return _data_dir
+
+
+def write_protected_file(path: Path, data: bytes) -> None:
+    """Write a file in an elevated_data_dir() folder: new temp file, then replace.
+
+    The temp file is always a new file (exclusive create): a file or link left
+    there by someone else is never opened."""
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{secrets.token_hex(8)}.tmp")
+    with open(tmp, "xb") as fh:  # raises if the name exists: nothing is opened or removed
+        try:
+            fh.write(data)
+        except BaseException:
+            fh.close()
+            tmp.unlink()
+            raise
+    try:
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink()
+        raise
+
+
+def new_protected_file(folder: Path, prefix: str, suffix: str) -> Path:
+    """Create a new empty file with a random name (exclusive create) and return its path."""
+    path = folder / f"{prefix}{os.getpid()}-{secrets.token_hex(8)}{suffix}"
+    with open(path, "xb"):
+        pass
+    return path
+
+
+def read_user_file(path: Path, max_bytes: int, *, head: bool = False) -> bytes | None:
+    """Read a file the user may be able to change.
+
+    Elevated: the whole path, from the drive root, must hold no link or
+    junction and the file no other hard link (read_file_no_link); FolderError
+    otherwise. Not elevated: a plain read. None when the file does not exist.
+    head=True reads at most max_bytes instead of refusing a bigger file."""
+    path = Path(path)
+    if not is_elevated():
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read(max_bytes + 1)
+        except FileNotFoundError:
+            return None
+        if len(data) > max_bytes:
+            if not head:
+                raise FolderError("file too big")
+            data = data[:max_bytes]
+        return data
+    if not path.is_absolute() or not path.drive or path.drive.startswith("\\\\"):
+        raise FolderError("local absolute path required")
+    return read_file_no_link(Path(path.anchor), path.parts[1:], max_bytes, head=head)
+
+
+def _final_path(k, handle) -> str:
+    buf = ctypes.create_unicode_buffer(1024)
+    n = k.GetFinalPathNameByHandleW(handle, buf, len(buf), 0)
+    if not n or n >= len(buf):
+        raise FolderError("path unreadable")
+    return buf.value
+
+
+def read_file_no_link(root: Path, parts: tuple[str, ...], max_bytes: int, *, head: bool = False) -> bytes | None:
+    """Read root/parts... without following a link below root (elevated reads of user files).
+
+    None when the file does not exist. FolderError when a folder or the file on
+    the way is a link or junction, the file has other hard links, or is too big."""
+    k = _kernel32()
+    root_h = k.CreateFileW(str(root), 0, _SHARE_ALL, None, _OPEN_EXISTING, _FLAG_BACKUP_SEMANTICS, None)
+    if root_h in (None, _INVALID_HANDLE):
+        return None
+    try:
+        expected = _final_path(k, root_h).rstrip("\\") + "\\" + "\\".join(parts)
+    finally:
+        k.CloseHandle(root_h)
+    h = k.CreateFileW(str(root.joinpath(*parts)), _GENERIC_READ, 0x1, None, _OPEN_EXISTING,
+                      _FLAG_OPEN_REPARSE_POINT, None)
+    if h in (None, _INVALID_HANDLE):
+        return None
+    try:
+        info = _FILE_INFO()
+        if not k.GetFileInformationByHandle(h, ctypes.byref(info)):
+            raise FolderError("file unreadable")
+        if info.attrs & (_DIRECTORY | _REPARSE_POINT) or info.links != 1:
+            raise FolderError("link refused")
+        size = (info.size_hi << 32) | info.size_lo
+        if size > max_bytes:
+            if not head:
+                raise FolderError("file too big")
+            size = max_bytes
+        if _final_path(k, h).lower() != expected.lower():
+            raise FolderError("link refused")
+        buf = ctypes.create_string_buffer(max(size, 1))
+        got = wintypes.DWORD()
+        if size and not k.ReadFile(h, buf, size, ctypes.byref(got), None):
+            raise FolderError("file unreadable")
+        return buf.raw[:got.value]
+    finally:
+        k.CloseHandle(h)

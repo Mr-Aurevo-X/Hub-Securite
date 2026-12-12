@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import admin_folders
 import unelevated
 
 # Where this build comes from; sent as the User-Agent of the app's own requests.
@@ -82,24 +83,80 @@ _ALLOWED_RELEASE_ORGS = frozenset({"mr-aurevo-x"})
 def localappdata_root() -> Path:
     return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
 
-def user_settings_path() -> Path:
+SETTINGS_MAX = 256 * 1024
+VERSION_JSON_MAX = 1024 * 1024
+
+
+def shared_settings_path() -> Path:
+    """Settings shared by the Mr-Aurevo-X apps (language, accent...)."""
     return localappdata_root() / "Mr-Aurevo-X" / "user-settings.json"
 
-def read_user_settings() -> dict[str, Any]:
-    path = user_settings_path()
-    if not path.is_file():
+
+def _own_settings_path() -> Path:
+    """Elevated: the hub's own settings, in its protected folder (FolderError if refused)."""
+    return admin_folders.data_dir() / "user-settings.json"
+
+
+def user_settings_path() -> Path:
+    """Where this run saves its settings."""
+    if admin_folders.is_elevated():
+        try:
+            return _own_settings_path()
+        except OSError:
+            pass
+    return shared_settings_path()
+
+
+def _json_dict(raw: bytes | None) -> dict[str, Any]:
+    if not raw:
         return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
+        data = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
 
+
+def read_user_settings() -> dict[str, Any]:
+    """Shared settings, then (elevated) the hub's own ones, which win.
+
+    The shared file is one the user can change: elevated, it is only read,
+    without following a link (admin_folders.read_user_file)."""
+    try:
+        data = _json_dict(admin_folders.read_user_file(shared_settings_path(), SETTINGS_MAX))
+    except OSError:
+        data = {}
+    if admin_folders.is_elevated():
+        try:
+            own = _own_settings_path()
+            if own.is_file():
+                data.update(_json_dict(own.read_bytes()[:SETTINGS_MAX]))
+        except OSError:
+            pass
+    return data
+
+
 def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
-    """Merge keys into %LOCALAPPDATA%/Mr-Aurevo-X/user-settings.json (preserves accent/language)."""
+    """Save settings: elevated, in the hub's own protected file; otherwise merged
+    into %LOCALAPPDATA%/Mr-Aurevo-X/user-settings.json (keeps accent/language).
+
+    Elevated, nothing is written under %LOCALAPPDATA%: a junction there would
+    turn the write into an admin write elsewhere."""
+    if admin_folders.is_elevated():
+        try:
+            path = _own_settings_path()
+            own = _json_dict(path.read_bytes()[:SETTINGS_MAX]) if path.is_file() else {}
+            own.update(patch or {})
+            admin_folders.write_protected_file(
+                path, (json.dumps(own, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+        except OSError:
+            pass  # refused folder: the choice applies to this run only
+        merged = read_user_settings()
+        merged.update(patch or {})
+        return merged
     current = read_user_settings()
     current.update(patch or {})
-    path = user_settings_path()
+    path = shared_settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return current
@@ -242,17 +299,26 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
         {
             "id": "settings",
             "label": "Préférences (accent, langue, vérif. maj)",
-            "path": str(user_settings_path()),
+            "path": str(shared_settings_path()),
             "hint": "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
         }
     )
+    if user_settings_path() != shared_settings_path():
+        entries.append(
+            {
+                "id": "settings-own",
+                "label": "Préférences du hub (mode administrateur)",
+                "path": str(user_settings_path()),
+                "hint": "Choix faits dans le hub lancé en administrateur ; ils priment sur le fichier partagé.",
+            }
+        )
 
     if hub_key == "securite":
         entries.append(
             {
                 "id": "data-winaudit",
                 "label": "Données WinAudit",
-                "path": str(localappdata_root() / HUB_INSTALL_DIR / "Hub-Securite" / "winaudit"),
+                "path": str(_winaudit_data_path()),
                 "hint": "Dernier scan, références et rapports exportés — décrivent ton PC, à supprimer pour tout effacer.",
                 "optional": True,
             }
@@ -271,6 +337,14 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
         )
 
     return {"ok": True, "hubId": hub_key or None, "paths": entries}
+
+def _winaudit_data_path() -> Path:
+    if admin_folders.is_elevated():
+        try:
+            return admin_folders.data_dir() / "winaudit"
+        except OSError:
+            pass
+    return localappdata_root() / HUB_INSTALL_DIR / "Hub-Securite" / "winaudit"
 
 def hub_install_dir_candidates() -> list[Path]:
     root = localappdata_root()
@@ -296,10 +370,11 @@ def format_version_bracket(version: str | None) -> str:
 def _load_version_json(path: Path) -> dict[str, Any] | None:
     """Read version.json; tolerate UTF-8 BOM (PowerShell Set-Content -Encoding utf8)."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
+        raw = admin_folders.read_user_file(path, VERSION_JSON_MAX)
+    except OSError:
         return None
-    return data if isinstance(data, dict) else None
+    data = _json_dict(raw)
+    return data or None
 
 def read_local_version(*search_roots: Path, pack_id: str | None = None) -> str | None:
     for root in search_roots:

@@ -4,12 +4,12 @@
 """Launch sibling Suite apps (Lancer.cmd / python host preferred; exe optional)."""
 from __future__ import annotations
 
-import json
 import os
 import re
 import sys
 from pathlib import Path
 
+import admin_folders
 import unelevated
 from security import is_under_program_files, system_exe
 from lang import tr
@@ -31,16 +31,9 @@ def resolve_suite_accent(default: str = DEFAULT_ACCENT) -> str:
     env = (os.environ.get(ENV_ACCENT) or "").strip()
     if env.startswith("#") and len(env) in (4, 7):
         return env
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    path = Path(local) / "Mr-Aurevo-X" / "user-settings.json"
-    if path.is_file():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8-sig"))
-            accent = str((loaded or {}).get("accent") or "").strip()
-            if accent.startswith("#") and len(accent) in (4, 7):
-                return accent
-        except Exception:
-            pass
+    accent = str(_settings().get("accent") or "").strip()
+    if accent.startswith("#") and len(accent) in (4, 7):
+        return accent
     return default
 
 
@@ -48,17 +41,20 @@ def resolve_suite_language(default: str = "fr") -> str:
     env = (os.environ.get(ENV_LANG) or "").strip().lower()
     if env in ("fr", "en"):
         return env
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    path = Path(local) / "Mr-Aurevo-X" / "user-settings.json"
-    if path.is_file():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8-sig"))
-            lang = str((loaded or {}).get("language") or "").strip().lower()
-            if lang in ("fr", "en"):
-                return lang
-        except Exception:
-            pass
+    lang = str(_settings().get("language") or "").strip().lower()
+    if lang in ("fr", "en"):
+        return lang
     return default if default in ("fr", "en") else "fr"
+
+
+def _settings() -> dict:
+    """Shared settings plus (elevated) the hub's own ones; read without following links."""
+    try:
+        from hub_update import read_user_settings
+
+        return read_user_settings()
+    except Exception:  # noqa: BLE001 - settings are optional
+        return {}
 
 
 def _suite_candidate_roots() -> list[Path]:
@@ -122,7 +118,7 @@ def _app_folder(root: Path, app_name: str) -> Path | None:
 
 def _cmd_has_launcher_mark(path: Path) -> bool:
     try:
-        raw = path.read_bytes()[:4096]
+        raw = admin_folders.read_user_file(path, 4096, head=True) or b""
     except OSError:
         return False
     for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):

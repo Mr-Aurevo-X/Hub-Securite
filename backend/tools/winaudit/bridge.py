@@ -13,6 +13,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+import admin_folders
 import unelevated
 from lang import current as current_lang, tr
 from security import powershell_exe, safe_open_path, system_exe
@@ -31,21 +32,61 @@ def assets_root() -> Path:
 
 LOGS_DIR_ENV = "WINAUDIT_LOGS_DIR"
 
+OLD_ALLOW_MAX = 256 * 1024
+
+
+def _user_logs_root() -> Path:
+    base = os.environ.get("LOCALAPPDATA", "").strip()
+    base_path = Path(base) if base else Path.home() / "AppData" / "Local"
+    return base_path / "PCCommand" / "Hub-Securite" / "winaudit"
+
+
 def logs_root(root: Path | None = None) -> Path:
     """Where scans write logs, baselines and reports.
 
-    Frozen exe (installed or portable): %LOCALAPPDATA%\\PCCommand\\Hub-Securite\\winaudit,
-    because the app folder (Program Files when installed) holds code only, never data.
-    Dev (Lancer.cmd): <winaudit>/logs, as before. WINAUDIT_LOGS_DIR overrides both.
+    Elevated (the normal case): admin_folders' protected folder
+    (%ProgramData%\\Mr-Aurevo-X\\Hub-Securite\\Data\\<SID>\\winaudit), never a
+    folder the user can change; WINAUDIT_LOGS_DIR, which any program can set
+    for the user, is ignored. Raises admin_folders.FolderError when that
+    folder cannot be used safely.
+    Not elevated: frozen exe %LOCALAPPDATA%\\PCCommand\\Hub-Securite\\winaudit
+    (the app folder holds code only); dev <winaudit>/logs; WINAUDIT_LOGS_DIR
+    overrides both.
     """
+    if admin_folders.is_elevated():
+        return admin_folders.protected_subdir(admin_folders.data_dir(), "winaudit")
     override = os.environ.get(LOGS_DIR_ENV, "").strip()
     if override:
         return Path(override)
     if getattr(sys, "frozen", False):
-        base = os.environ.get("LOCALAPPDATA", "").strip()
-        base_path = Path(base) if base else Path.home() / "AppData" / "Local"
-        return base_path / "PCCommand" / "Hub-Securite" / "winaudit"
+        return _user_logs_root()
     return (root or assets_root()) / "logs"
+
+
+def import_old_allow_list(logs_dir: Path) -> bool:
+    """Elevated: take over the allow list an older version kept in %LOCALAPPDATA%.
+
+    Read once without following a link, checked (UTF-8 text, size), then
+    written to the protected folder. The old file is never changed."""
+    target = logs_dir / "audit-allow.txt"
+    if target.exists():
+        return False
+    local = os.environ.get("LOCALAPPDATA", "").strip()
+    root = Path(local) if local else Path.home() / "AppData" / "Local"
+    try:
+        data = admin_folders.read_file_no_link(
+            root, ("PCCommand", "Hub-Securite", "winaudit", "audit-allow.txt"), OLD_ALLOW_MAX)
+        if data is None:
+            return False
+        text = data.decode("utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return False
+    lines = [line.strip() for line in text.splitlines()]
+    if any("\0" in line for line in lines):
+        return False
+    admin_folders.write_protected_file(target, ("\n".join(lines) + "\n").encode("utf-8"))
+    return True
+
 
 def _decode_cli(data: bytes | str | None) -> str:
     if data is None:
@@ -67,8 +108,17 @@ class WinAuditBridge:
     def __init__(self, root: Path | None = None) -> None:
         self.root = root or assets_root()
         self.api_ps1 = self.root / "api" / "Invoke-WinAuditApi.ps1"
-        self.logs_dir = logs_root(self.root)
-        self.progress_path = self.logs_dir / "scan-progress.json"
+        self._elevated = admin_folders.is_elevated()
+        try:
+            self.logs_dir: Path | None = logs_root(self.root)
+            self._folder_error = ""
+        except OSError as exc:
+            # A refused protected folder: WinAudit stays off, nothing is written.
+            self.logs_dir = None
+            self._folder_error = str(exc)
+        if self._elevated and self.logs_dir is not None:
+            import_old_allow_list(self.logs_dir)
+        self.progress_path = (self.logs_dir or self.root) / "scan-progress.json"
         self._scan_lock = threading.Lock()
         self._scan_thread: threading.Thread | None = None
         self._scan_proc: subprocess.Popen[bytes] | None = None
@@ -89,15 +139,25 @@ class WinAuditBridge:
         if not self.api_ps1.is_file():
             return {"ok": False, "error": tr(f"API introuvable : {self.api_ps1}", f"API not found: {self.api_ps1}"), "data": None}
 
+        if self.logs_dir is None:
+            return {"ok": False, "error": tr(f"Dossier de données refusé : {self._folder_error}",
+                                             f"Data folder refused: {self._folder_error}"), "data": None}
+
         req = {"action": action, "payload": payload}
-        fd_in, path_in = tempfile.mkstemp(prefix="winaudit-in-", suffix=".json")
-        fd_out, path_out = tempfile.mkstemp(prefix="winaudit-out-", suffix=".json")
-        os.close(fd_in)
-        os.close(fd_out)
+        path_in = path_out = ""
         proc: subprocess.Popen[bytes] | None = None
         try:
+            if self._elevated:
+                # The request and the answer stay in the protected folder: in %TEMP%
+                # the user could swap them for a link between two admin writes.
+                path_in = str(admin_folders.new_protected_file(self.logs_dir, "winaudit-in-", ".json"))
+                path_out = str(admin_folders.new_protected_file(self.logs_dir, "winaudit-out-", ".json"))
+            else:
+                fd_in, path_in = tempfile.mkstemp(prefix="winaudit-in-", suffix=".json")
+                fd_out, path_out = tempfile.mkstemp(prefix="winaudit-out-", suffix=".json")
+                os.close(fd_in)
+                os.close(fd_out)
             Path(path_in).write_text(json.dumps(req, ensure_ascii=False), encoding="utf-8")
-            Path(path_out).write_text("", encoding="utf-8")
 
             creationflags = 0
             if sys.platform == "win32":
@@ -160,6 +220,8 @@ class WinAuditBridge:
                 with self._scan_lock:
                     self._scan_proc = None
             for p in (path_in, path_out):
+                if not p:
+                    continue
                 try:
                     os.unlink(p)
                 except OSError:
@@ -197,8 +259,11 @@ class WinAuditBridge:
         error: str | None = None,
         cancelled: bool = False,
     ) -> None:
+        if self.logs_dir is None:
+            return
         try:
-            self.progress_path.parent.mkdir(parents=True, exist_ok=True)
+            if not self._elevated:
+                self.progress_path.parent.mkdir(parents=True, exist_ok=True)
             payload = {
                 "percent": percent,
                 "phase": phase,
@@ -208,7 +273,11 @@ class WinAuditBridge:
                 "cancelled": cancelled,
                 "updatedAt": None,
             }
-            self.progress_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            if self._elevated:
+                admin_folders.write_protected_file(self.progress_path, data)
+            else:
+                self.progress_path.write_bytes(data)
         except OSError:
             pass
 
