@@ -1,5 +1,16 @@
 # Changelog — PC Command | Security
 
+## 2.1.1
+
+- Security: the app run as administrator refuses whole drives, `C:\Users` and `ProgramData` as targets, and never opens a shortcut or script file (`.lnk`, `.url`, `.hta`, `.reg`…).
+- Window: it finds its own window instead of the one in front, gets its normal size back after minimise or maximise, and can no longer be resized by its edges while maximised; the resize edges no longer get in the way of the window buttons, and dialogs are centred.
+- Installer: the app starts after setup with your normal user rights.
+- Installer: a copy installed in another folder by an older version is now reported and its desktop shortcut removed, instead of being uninstalled by the admin setup.
+- RepoRadar fetch status and the firewall profiles (Domain, Private, Public) are translated in both languages.
+- Legal: the in-app terms now say they are governed by Belgian law, like `TERMS.md`; About states the GPL, the source link and the absence of warranty.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.0
 
 - **License changed to GPL-3.0-or-later.** Versions 2.0.6 and earlier stay under the PolyForm Noncommercial License 1.0.0. Source files carry SPDX headers; `THIRD_PARTY_NOTICES.md` lists every bundled component with its license text.
