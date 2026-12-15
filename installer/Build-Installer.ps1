@@ -1,13 +1,14 @@
 #Requires -Version 5.1
-# SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Mr-Aurevo-X
+# SPDX-License-Identifier: GPL-3.0-or-later
 <#
 .SYNOPSIS
   Build <App>-Setup-<version>.exe from an app's PyInstaller output with Inno Setup 6.
 
 .DESCRIPTION
-  App-local settings live in installer/installer.json; app.iss and prereq-webview2.iss
-  sit next to this script.
+  Shared installer kit, next to app.iss and prereq-webview2.iss: edit the kit, not an
+  app's copy. App-local settings live in installer/installer.json (see installer.example.json
+  in the kit).
 
   Steps: find ISCC.exe -> read installer.json -> read version (VERSION or
   version.json) -> stage PyInstaller output + extra files into build/installer/stage
@@ -237,9 +238,6 @@ $lines.Add(('#define PrereqWebView2 {0}' -f [int]$webview2))
 $lines.Add(('#define DesktopIconChecked {0}' -f [int][bool](Get-Prop $cfg 'desktopIconChecked' $false)))
 $lines.Add(('#define RunAfterInstall {0}' -f [int][bool](Get-Prop $cfg 'runAfterInstall' $true)))
 $lines.Add(('#define CloseRunningApp {0}' -f [int][bool](Get-Prop $cfg 'closeRunningApp' $false)))
-$pfOnly = [bool](Get-Prop $cfg 'programFilesOnly' $false)
-if ($pfOnly -and $privileges -ne 'admin') { throw "installer.json: programFilesOnly needs privileges 'admin'" }
-$lines.Add(('#define ProgramFilesOnly {0}' -f [int]$pfOnly))
 $paramsFile = Join-Path $workDir 'params.iss'
 [IO.File]::WriteAllText($paramsFile, (($lines -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
 
