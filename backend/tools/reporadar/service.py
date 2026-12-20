@@ -218,8 +218,8 @@ def scan_repos(roots: list[str] | None = None, max_depth: int = 3) -> dict:
 
 
 def open_folder(path: str) -> dict:
-    p = Path(path or "")
-    if not p.is_dir():
+    p = unelevated.existing_dir(path)
+    if p is None:
         return {"ok": False, "error": tr("Dossier introuvable", "Folder not found")}
     try:
         unelevated.open_with_shell(str(p))

@@ -319,16 +319,16 @@ export async function mount(root) {
     el.innerHTML = `
       <div class="panel">
         <div class="score-ring-wrap">
-          <div class="score-ring" style="--pct:${pct}">
-            <span class="score-num">${pct}</span>
+          <div class="score-ring" style="--pct:${esc(pct)}">
+            <span class="score-num">${esc(pct)}</span>
           </div>
           <div style="flex:1;min-width:180px">
             <div style="font-size:.75rem;color:var(--muted);margin-bottom:.3rem">${esc(scoreLabel(score.Label))}</div>
             <div class="card-grid" style="grid-template-columns:repeat(4,minmax(90px,1fr))">
-              <div class="card"><span class="label">Score</span><span class="value">${pct}/100</span></div>
+              <div class="card"><span class="label">Score</span><span class="value">${esc(pct)}/100</span></div>
               <div class="card"><span class="label">${esc(t("waKpiFindings"))}</span><span class="value">${(result.Findings || []).length}</span></div>
               <div class="card"><span class="label">${esc(t("waKpiChains"))}</span><span class="value">${(result.Chains || []).length}</span></div>
-              <div class="card"><span class="label">${esc(t("waKpiDuration"))}</span><span class="value">${result.DurationSec != null ? result.DurationSec + "s" : "—"}</span></div>
+              <div class="card"><span class="label">${esc(t("waKpiDuration"))}</span><span class="value">${result.DurationSec != null ? esc(result.DurationSec) + "s" : "—"}</span></div>
             </div>
             <p class="meta" style="margin-top:8px">${esc((result.Diff && result.Diff.Summary) || t("waDiffNone"))}</p>
           </div>
@@ -341,7 +341,7 @@ export async function mount(root) {
       <div class="panel" style="flex-shrink:0">
         <div class="toolbar-row" style="gap:.5rem;flex-wrap:wrap">
           ${Object.entries(sev).map(([k, v]) =>
-            `<span class="sev sev-${esc(k)}">${esc(k)}: ${v}</span>`
+            `<span class="sev sev-${esc(k)}">${esc(k)}: ${esc(v)}</span>`
           ).join("")}
         </div>
       </div>
