@@ -190,3 +190,10 @@ def test_host_disables_powershells_module_cache():
 
 def test_data_folder_rights_let_users_only_read():
     assert af.DATA_LEAF_SDDL == "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;{sid})"
+
+
+def test_update_check_answers_ok_false_when_the_file_cannot_be_written(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    (tmp_path / "Mr-Aurevo-X" / "user-settings.json").mkdir(parents=True)  # a folder in its place
+    got = hub_update.set_github_update_check(False)
+    assert got["ok"] is False and got["error"]

@@ -170,6 +170,10 @@ class WinAuditApi:
     def cancel_scan(self) -> dict:
         return self._bridge.cancel_scan()
 
+    def _on_window_closed(self) -> None:
+        # No screen left to stop a running scan: stop it, like Cancel.
+        self._bridge.cancel_scan()
+
     def get_scan_progress(self) -> dict:
         return self._bridge.get_scan_progress()
 
@@ -330,6 +334,10 @@ class Api(WindowChromeMixin):
     def _set_window(self, window: Any) -> None:
         WindowChromeMixin._set_window(self, window)
         self.fileguard._set_window(window)
+        try:
+            window.events.closed += self.winaudit._on_window_closed
+        except Exception:
+            pass
 
     def _module_catalog(self) -> list[dict]:
         return [

@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import inspect
 import re
+import subprocess
+import sys
 from pathlib import Path
+from unittest import mock
 
 import js_guard
 from bridge import Api
@@ -96,3 +99,29 @@ def test_every_allowed_method_resolves_through_pywebview(tmp_path, monkeypatch):
         for part in name.split("."):
             obj = getattr(obj, part, None)
         assert inspect.ismethod(obj), name
+
+
+def test_closing_the_window_stops_the_running_scan(tmp_path, monkeypatch):
+    api = _api(tmp_path, monkeypatch)
+    handlers = []
+
+    class Events:
+        def __getattr__(self, name):
+            return self
+
+        def __iadd__(self, handler):
+            handlers.append(handler)
+            return self
+
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        bridge = api.winaudit._bridge
+        bridge._scan_running = True
+        bridge._scan_proc = proc
+        api._set_window(mock.Mock(events=Events()))
+        for handler in handlers:
+            handler()
+        proc.wait(timeout=10)
+        assert proc.poll() is not None
+    finally:
+        proc.kill()

@@ -169,7 +169,10 @@ def is_github_update_check_enabled() -> bool:
     return bool(val)
 
 def set_github_update_check(enabled: bool) -> dict[str, Any]:
-    write_user_settings_merge({"checkGithubUpdates": bool(enabled)})
+    try:
+        write_user_settings_merge({"checkGithubUpdates": bool(enabled)})
+    except OSError as exc:
+        return {"ok": False, "error": f"settings not saved ({exc})"}
     return {
         "ok": True,
         "checkGithubUpdates": bool(enabled),
