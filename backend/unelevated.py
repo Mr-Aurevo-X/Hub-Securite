@@ -19,6 +19,7 @@ import os
 import subprocess
 import threading
 from ctypes import wintypes
+from pathlib import Path
 
 _CREATE_NO_WINDOW = 0x08000000
 _CREATE_UNICODE_ENVIRONMENT = 0x00000400
@@ -261,8 +262,6 @@ def existing_dir(path) -> "Path | None":
 
     Used before open_with_shell so the page can never make the shell launch a file.
     """
-    from pathlib import Path
-
     raw = str(path or "").strip().strip('"')
     if not raw:
         return None
