@@ -142,16 +142,14 @@ def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
     into %LOCALAPPDATA%/Mr-Aurevo-X/user-settings.json (keeps accent/language).
 
     Elevated, nothing is written under %LOCALAPPDATA%: a junction there would
-    turn the write into an admin write elsewhere."""
+    turn the write into an admin write elsewhere. A refused folder raises OSError:
+    the callers report that the choice was not saved."""
     if admin_folders.is_elevated():
-        try:
-            path = _own_settings_path()
-            own = _json_dict(path.read_bytes()[:SETTINGS_MAX]) if path.is_file() else {}
-            own.update(patch or {})
-            admin_folders.write_protected_file(
-                path, (json.dumps(own, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
-        except OSError:
-            pass  # refused folder: the choice applies to this run only
+        path = _own_settings_path()
+        own = _json_dict(path.read_bytes()[:SETTINGS_MAX]) if path.is_file() else {}
+        own.update(patch or {})
+        admin_folders.write_protected_file(
+            path, (json.dumps(own, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
         merged = read_user_settings()
         merged.update(patch or {})
         return merged

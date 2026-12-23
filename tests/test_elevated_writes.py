@@ -66,6 +66,16 @@ def test_settings_go_to_the_protected_folder(elevated):
     assert hub_update.user_settings_path() == data / "user-settings.json"
 
 
+def test_settings_that_cannot_be_saved_are_reported(elevated, monkeypatch):
+    def refused(*_args, **_kwargs):
+        raise OSError("refused")
+
+    monkeypatch.setattr(af, "write_protected_file", refused)
+    res = hub_update.set_github_update_check(False)
+    assert res["ok"] is False and "refused" in res["error"]
+    assert hub_update.is_github_update_check_enabled() is True
+
+
 def test_shared_settings_behind_a_junction_are_not_read(elevated, tmp_path):
     _, local, _ = elevated
     elsewhere = tmp_path / "elsewhere"

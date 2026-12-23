@@ -385,8 +385,11 @@ class Api(WindowChromeMixin):
         lang = str(language or "").strip().lower()
         if lang not in ("fr", "en"):
             return {"ok": False, "error": "language must be fr or en"}
-        hub_update.write_user_settings_merge({"language": lang})
-        set_lang(lang)
+        set_lang(lang)  # for this run, even when the choice cannot be saved
+        try:
+            hub_update.write_user_settings_merge({"language": lang})
+        except OSError as exc:
+            return {"ok": False, "error": f"settings not saved ({exc})"}
         return {
             "ok": True,
             "language": lang,
