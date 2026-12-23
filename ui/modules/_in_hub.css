@@ -132,6 +132,7 @@
   box-shadow: 0 0 0 3px var(--accent-dim);
 }
 
+.hub-inhub .btn[hidden] { display: none; }
 .hub-inhub .btn {
   appearance: none;
   display: inline-flex;

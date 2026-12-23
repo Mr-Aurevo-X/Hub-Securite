@@ -257,7 +257,7 @@ export async function mount(root) {
       chartSev = new Chart(sevCanvas, {
         type: "doughnut",
         data: {
-          labels: sevLabels,
+          labels: sevLabels.map(sevLabel),
           datasets: [{
             data: sevLabels.map((k) => sev[k]),
             backgroundColor: sevLabels.map((k) => SEV_COLORS[k] || "#9a9aa3"),
@@ -341,11 +341,11 @@ export async function mount(root) {
       <div class="panel" style="flex-shrink:0">
         <div class="toolbar-row" style="gap:.5rem;flex-wrap:wrap">
           ${Object.entries(sev).map(([k, v]) =>
-            `<span class="sev sev-${esc(k)}">${esc(k)}: ${esc(v)}</span>`
+            `<span class="sev sev-${esc(k)}">${esc(sevLabel(k))}: ${esc(v)}</span>`
           ).join("")}
         </div>
       </div>
-      <div class="panel" style="flex:1;min-height:0;overflow:auto">
+      <div class="panel" style="flex:1 0 auto">
         <h4 style="font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:.6rem">${esc(t("waChecklistTitle"))}</h4>
         <ul id="waChecklist" style="list-style:none;display:flex;flex-direction:column;gap:.35rem"></ul>
         <h4 style="font-size:.8rem;font-weight:700;color:var(--muted);margin:.9rem 0 .5rem">${esc(t("waPrioritiesTitle"))}</h4>

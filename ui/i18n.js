@@ -321,7 +321,7 @@ const DICT = {
     waCkStatusOK: "OK",
     waCkStatusAttention: "Attention",
     waCkStatusCritique: "Critique",
-    waCkVerdictHigh: "Risque élevé — investiguer les points Critical.",
+    waCkVerdictHigh: "Risque élevé — investiguer les points critiques.",
     waCkVerdictWarn: "Points d'attention — vérifier les éléments marqués.",
     waCkVerdictOk: "Aucun signal fort d'espionnage sur les checks automatiques.",
     waCkQremote: "Outils de prise de contrôle à distance ?",
