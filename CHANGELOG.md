@@ -1,5 +1,13 @@
 # Changelog — PC Command | Security
 
+## 2.1.4
+
+- **Closing the window during a security audit now stops the scan**, like the Cancel button.
+- About, "check for updates" box: when the choice cannot be saved, the box goes back to its previous state and a
+  message says so. It used to look saved, then came back at the next start.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.3
 
 - About: the app version is shown again (it read "Version ?" when the dashboard took a few seconds to load).
