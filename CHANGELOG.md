@@ -1,5 +1,13 @@
 # Changelog — PC Command | Security
 
+## 2.1.5
+
+- New app icon.
+- WinAudit: severities in the interface language, Cancel hidden when nothing is running, checklist no longer squashed.
+- Window buttons follow the language.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.4
 
 - **Closing the window during a security audit now stops the scan**, like the Cancel button.
