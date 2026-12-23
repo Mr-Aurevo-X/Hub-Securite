@@ -48,7 +48,10 @@ import uuid
 from ctypes import wintypes
 from pathlib import Path
 
-APP = "Hub-Securite"
+import test_build
+
+# Name of the data folder; the "(Test)" variant has its own.
+APP = test_build.label("Hub-Securite")
 VENDOR = "Mr-Aurevo-X"
 SYSTEM_SID = "S-1-5-18"
 ADMINS_SID = "S-1-5-32-544"

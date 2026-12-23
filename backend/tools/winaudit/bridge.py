@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import admin_folders
+import test_build
 import unelevated
 from lang import current as current_lang, tr
 from security import powershell_exe, safe_open_path, system_exe
@@ -67,9 +68,10 @@ def import_old_allow_list(logs_dir: Path) -> bool:
     """Elevated: take over the allow list an older version kept in %LOCALAPPDATA%.
 
     Read once without following a link, checked (UTF-8 text, size), then
-    written to the protected folder. The old file is never changed."""
+    written to the protected folder. The old file is never changed. The "(Test)"
+    variant takes nothing over."""
     target = logs_dir / "audit-allow.txt"
-    if target.exists():
+    if test_build.is_test_build() or target.exists():
         return False
     local = os.environ.get("LOCALAPPDATA", "").strip()
     root = Path(local) if local else Path.home() / "AppData" / "Local"

@@ -1,7 +1,8 @@
 {
-  "_comment": "Inno Setup settings read by installer/Build-Installer.ps1. appId is permanent: never change it. The source folder is built by Build.ps1 (Build.cmd). The app runs as administrator (privileges admin): the kit installs it only under Program Files and reports an older copy found elsewhere.",
+  "_comment": "Inno Setup settings read by installer/Build-Installer.ps1. appId and testAppId (\"(Test)\" variant, see the kit's -TestBuild) are permanent: never change them. The source folder is built by Build.ps1 (Build.cmd). The app runs as administrator (privileges admin): the kit installs it only under Program Files and reports an older copy found elsewhere.",
   "appName": "Hub-Securite",
   "appId": "26C303AC-3A59-4AD4-AD30-2377119285D4",
+  "testAppId": "936E32D2-49C6-4128-A9A6-FE92AD9E765A",
   "exeName": "Launch-Hub-Securite.exe",
   "layout": "onedir",
   "source": "dist/Launch-Hub-Securite",

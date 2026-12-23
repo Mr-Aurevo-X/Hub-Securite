@@ -30,6 +30,7 @@ from tools.winaudit.bridge import WinAuditBridge
 from security import PS_TRUSTED_MODULES, ConfirmGate, powershell_exe
 from lang import set_current as set_lang, tr
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
+import test_build
 
 
 def _is_admin() -> bool:
@@ -184,7 +185,7 @@ class WinAuditApi:
         return self._bridge.open_path(path)
 
 
-HUB_TITLE = "PC Command | Security"
+HUB_TITLE = test_build.label("PC Command | Security")
 HUB_ID = "securite"
 _HUB_ROOT = _BACKEND.parent
 from window_chrome import WindowChromeMixin  # noqa: E402
@@ -401,7 +402,7 @@ class Api(WindowChromeMixin):
         return {"ok": True, "host": self._metrics_host, "port": self._metrics_port}
 
     def set_window_title(self, title: str = "") -> dict:
-        title = (title or "").strip() or HUB_TITLE
+        title = test_build.label((title or "").strip() or HUB_TITLE)
         try:
             if self._window is not None:
                 self._window.set_title(title)
