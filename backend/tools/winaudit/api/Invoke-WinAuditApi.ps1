@@ -14,7 +14,8 @@ param(
 
 $ErrorActionPreference = 'Continue'
 # The scan runs as admin: never auto-load a module from the user's Documents folder.
-$env:PSModulePath = Join-Path $PSHOME 'Modules'
+# No command in this line: Join-Path itself would be auto-loaded from the folder it removes.
+$env:PSModulePath = $PSHOME + '\Modules'
 try {
     [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
     [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)

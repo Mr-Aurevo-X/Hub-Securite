@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
+import trusted_env
 import unelevated
 from lang import tr
 
@@ -69,7 +70,8 @@ def default_roots() -> list[str]:
 def _git(cwd: Path, *args: str, timeout: int = 20) -> tuple[int, str]:
     # The repos belong to the user and their .git/config can name commands
     # that Git runs, so Git never gets the hub's admin rights.
-    git = shutil.which("git")
+    # Started without admin rights: a Git installed for the user only is fine.
+    git = shutil.which("git", path=trusted_env.user_path())
     if not git:
         return 127, tr("git introuvable", "git not found")
     try:
