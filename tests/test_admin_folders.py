@@ -143,15 +143,20 @@ def test_take_over_refuses_another_owner(tmp_path, sid):
 
 
 def test_protected_dir_takes_over_only_for_this_user(tmp_path, sid):
+    sddl = af.PARENT_SDDL + f"(A;OICI;FA;;;{sid})"
     folder = tmp_path / "x"
     folder.mkdir()
+    (folder / "planted.json").write_bytes(b"x")
     with mock.patch.object(af, "take_over_dir") as took, \
             mock.patch.object(af, "owner_sid", side_effect=[sid, af.ADMINS_SID]):
-        af._protected_dir(folder, "D:", af.TRUSTED_OWNERS, sid)
-    took.assert_called_once_with(folder, "D:", sid, "BA")
+        af._protected_dir(folder, sddl, af.TRUSTED_OWNERS, sid, sid)
+    took.assert_called_once_with(folder, sddl, sid, sid)
+    # What a program of the user had put there is never used: kept aside, in a new folder.
+    assert list(folder.iterdir()) == []
+    assert [p.read_bytes() for p in tmp_path.glob("x.old-*/planted.json")] == [b"x"]
     with mock.patch.object(af, "take_over_dir"), mock.patch.object(af, "owner_sid", return_value=sid), \
             pytest.raises(af.FolderError):
-        af._protected_dir(folder, "D:", af.TRUSTED_OWNERS, sid)  # still not admin-owned
+        af._protected_dir(folder, sddl, af.TRUSTED_OWNERS, sid, sid)  # still not admin-owned
     with pytest.raises(af.FolderError):
         af._protected_dir(folder, "D:", af.TRUSTED_OWNERS)  # no user given: refused
 

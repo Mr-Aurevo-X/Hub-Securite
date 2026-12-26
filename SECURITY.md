@@ -69,7 +69,7 @@ the SmartScreen warning on unsigned builds.
   `%ProgramData%` comes from the Windows API, every folder is created with its rights already
   set (SYSTEM and administrators full control, users read only), a link or a folder owned by
   anyone else is refused (the hub then stops with a message), a plain folder the same user
-  created first is taken over on its own handle only, and only the last folder lets the user
+  created first is set aside (`<name>.old-…`) and made anew, and only the last folder lets the user
   write inside it. The hub writes nothing in that folder and does not empty it on close: an
   elevated delete in a folder the user can write to could be sent elsewhere by a link. Never
   `%TEMP%`, never the program folder.
