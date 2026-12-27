@@ -1,5 +1,16 @@
 # Changelog — PC Command | Security
 
+## 2.1.6
+
+- Security: taking ownership of a folder now also asks for a Yes in a Windows message box.
+- Security: the app, which runs as administrator, is better separated from the other programs of your session, and its window runs only the app's own scripts.
+- The title bar shows the app name and version.
+- The author's name is now shown as Mr-Aurevo.
+- Updates: release pages are also accepted from the project's new GitHub home, MrAurevo. Install this version so that the
+  button of an update notice keeps opening the release page after the move; earlier versions refuse the new address.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.5
 
 - New app icon.
