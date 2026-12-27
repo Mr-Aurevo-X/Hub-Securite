@@ -578,6 +578,13 @@ body {
   background: transparent;
 }
 
+.tool-titlebar .tool-title .hub-tool-version {
+  margin-left: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted, #8b94a6);
+}
+
 /* Frameless titlebar: shell fills under tool-titlebar; #hubView must not collapse to 0 */
 body.frameless:not(.pcd-embed) {
   display: flex;

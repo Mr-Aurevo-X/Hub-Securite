@@ -261,7 +261,7 @@ $lblSideHint.Location = New-Object Drawing.Point(16, 740)
 $sidebar.Controls.Add($lblSideHint)
 
 $lblCopyright = New-Object Windows.Forms.Label
-$lblCopyright.Text = [char]0x00A9 + ' 2026 Mr-Aurevo-X'
+$lblCopyright.Text = [char]0x00A9 + ' 2026 Mr-Aurevo'
 $lblCopyright.ForeColor = $theme.Muted
 $lblCopyright.Font = New-UiFont 7.5
 $lblCopyright.Size = New-Object Drawing.Size(200, 22)

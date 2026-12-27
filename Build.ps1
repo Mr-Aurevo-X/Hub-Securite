@@ -96,11 +96,11 @@ VSVersionInfo(
   kids=[
     StringFileInfo([StringTable('040904B0', [
       StringStruct('Comments', 'Source: https://github.com/Mr-Aurevo-X/Hub-Securite'),
-      StringStruct('CompanyName', 'Mr-Aurevo-X'),
+      StringStruct('CompanyName', 'Mr-Aurevo'),
       StringStruct('FileDescription', 'PC Command | Security'),
       StringStruct('FileVersion', '$Version'),
       StringStruct('InternalName', '$AppName'),
-      StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo-X. GPL-3.0-or-later.'),
+      StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo. GPL-3.0-or-later.'),
       StringStruct('OriginalFilename', '$AppName.exe'),
       StringStruct('ProductName', 'PC Command | Security'),
       StringStruct('ProductVersion', '$Version')])]),

@@ -6,7 +6,7 @@ Source code: https://github.com/Mr-Aurevo-X/Hub-Securite
 Releases published before 2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
 
 2. No warranty
-Provided "as is", without warranty of any kind, to the extent permitted by law (sections 15 and 16 of the GPL). Mr-Aurevo-X is not responsible for modified versions distributed by others.
+Provided "as is", without warranty of any kind, to the extent permitted by law (sections 15 and 16 of the GPL). Mr-Aurevo is not responsible for modified versions distributed by others.
 
 3. What the results mean
 PC Command | Security is not an antivirus and does not protect your PC. WinAudit and the other modules read settings and show heuristic findings and a score. A finding can be a false alarm, and a good score or an empty list does not mean that your PC is safe or free of malware. Check a finding before you act on it.

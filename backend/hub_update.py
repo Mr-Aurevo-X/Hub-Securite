@@ -89,7 +89,7 @@ VERSION_JSON_MAX = 1024 * 1024
 
 
 def shared_settings_path() -> Path:
-    """Settings shared by the Mr-Aurevo-X apps (language, accent...)."""
+    """Settings shared by the Mr-Aurevo apps (language, accent...)."""
     return localappdata_root() / "Mr-Aurevo-X" / "user-settings.json"
 
 
@@ -304,7 +304,7 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
             "id": "settings",
             "label": "Préférences (accent, langue, vérif. maj)",
             "path": str(shared_settings_path()),
-            "hint": "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
+            "hint": "Fichier partagé Mr-Aurevo — à garder si d’autres apps l’utilisent.",
         }
     )
     if user_settings_path() != shared_settings_path():
@@ -580,7 +580,7 @@ def check_hub_release(hub_id: str, app_dir: Path) -> dict[str, Any]:
     }
 
 def open_release_url(url: str) -> dict[str, Any]:
-    """Open an allowlisted Mr-Aurevo-X GitHub release page in the default browser."""
+    """Open an allowlisted Mr-Aurevo GitHub release page in the default browser."""
     raw = (url or "").strip()
     parsed = urllib.parse.urlparse(raw)
     host = (parsed.hostname or "").lower()
