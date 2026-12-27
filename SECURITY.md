@@ -51,6 +51,8 @@ the SmartScreen warning on unsigned builds.
   opens each item without following a link, checks its real path, sets the owner (the user SID
   from the process token, not `USERNAME`) and adds a full-control entry on that handle only, and
   leaves links, junctions and files with several hard links as they are.
+- Serious actions (listed in `backend/grave_actions.py`) also need a Yes in a Windows message box
+  opened by the Hub itself: the page can neither answer it nor choose its text.
 - The metrics server listens on `127.0.0.1` only, owns its port alone (`SO_EXCLUSIVEADDRUSE`),
   needs a per-session key and refuses other `Host` names.
 - Links opened in the browser are allowlisted in `backend/hub_update.py`.

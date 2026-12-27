@@ -30,6 +30,7 @@ from tools.winaudit.bridge import WinAuditBridge
 from security import PS_TRUSTED_MODULES, ConfirmGate, powershell_exe
 from lang import set_current as set_lang, tr
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
+import grave_actions
 import test_build
 
 
@@ -117,7 +118,7 @@ class FileGuardApi:
     def take_ownership(self, folder_path: str, token: str = "") -> dict:
         path = str(folder_path or "").strip()
         if not self._confirm.consume(str(token or ""), "take_ownership", path):
-            return {"ok": False, "error": tr("Confirmation invalide ou expirée", "Confirmation invalid or expired")}
+            return {"ok": False, "error": self._confirm.refusal() or tr("Confirmation invalide ou expirée", "Confirmation invalid or expired")}
         return mod_perm.take_ownership(
             path,
             is_admin=_is_admin(),
@@ -323,7 +324,7 @@ class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._window: Any = None
         self._maximized = False
-        self._confirm = ConfirmGate(ttl_seconds=90.0)
+        self._confirm = grave_actions.gate(self)
         self._metrics_host = "127.0.0.1"
         self._metrics_port = 0
         self.dashboard = DashboardApi(self)
