@@ -2,7 +2,7 @@
 
 A local security toolbox for Windows: who locks or owns a file, which certificates you have, the state of your Git repositories, and a heuristic audit of Windows (WinAudit). Everything runs on your PC, with a confirmation before anything changes.
 
-[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/Hub-Securite?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/MrAurevo/Hub-Securite?style=flat-square&label=&color=e53935)](https://github.com/MrAurevo/Hub-Securite/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
@@ -23,7 +23,7 @@ A local security toolbox for Windows: who locks or owns a file, which certificat
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Securite/releases/latest):
+Get the latest version from [Releases](https://github.com/MrAurevo/Hub-Securite/releases/latest):
 
 - **`Hub-Securite-Setup-<version>.exe`**: the installer. It asks for administrator rights, installs to `C:\Program Files\Hub-Securite\` and adds a Start menu shortcut (desktop shortcut optional). Uninstall it from Windows Settings › Apps. To update, run the newer installer: a running copy is closed first and your settings are kept.
 
@@ -82,7 +82,7 @@ More: [RELEASES.md](RELEASES.md), [ISOLATION.md](ISOLATION.md).
 
 ## Support the project
 
-If the app saves you time, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+If the app saves you time, you can support the author: https://mraurevo.com/#support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
 
 ## Security
 
@@ -102,4 +102,4 @@ PC Command | Security is provided as is, without warranty of any kind.
 
 ---
 
-https://mr-aurevo-x.github.io
+https://mraurevo.com
