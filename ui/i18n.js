@@ -27,7 +27,7 @@ const DICT = {
     aboutRepoAria: "Dépôt GitHub",
     bootUnknown: "Erreur inconnue",
     aboutBtn: "À propos",
-    aboutTitle: "À propos — Hub Security",
+    aboutTitle: "À propos — PC Command | Security",
     aboutIntro:
       "PC Command Security (Mr-Aurevo). FileGuard · CertView · RepoRadar · WinAudit. Gratuit, sans compte. L'accueil ne fait que lire ; ce qui modifie ton PC (prise de possession) demande une confirmation.",
     aboutLegalLocal: "100 % local-first — pas de télémétrie",
@@ -353,7 +353,7 @@ const DICT = {
     aboutRepoAria: "GitHub repository",
     bootUnknown: "Unknown error",
     aboutBtn: "About",
-    aboutTitle: "About — Hub Security",
+    aboutTitle: "About — PC Command | Security",
     aboutIntro:
       "PC Command Security (Mr-Aurevo). FileGuard · CertView · RepoRadar · WinAudit. Free, no account. Home only reads; anything that changes your PC (take ownership) asks you to confirm first.",
     aboutLegalLocal: "100% local-first — no telemetry",

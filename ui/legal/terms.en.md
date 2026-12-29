@@ -2,7 +2,7 @@ Terms of use — PC Command | Security
 
 1. License
 PC Command | Security is free software under the GNU GPL, version 3 or any later version (GPL-3.0-or-later, file LICENSE). You may use it for any purpose, study it, change it and share it under that license. These terms do not limit those rights.
-Source code: https://github.com/Mr-Aurevo-X/Hub-Securite
+Source code: https://github.com/MrAurevo/Hub-Securite
 Releases published before 2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
 
 2. No warranty

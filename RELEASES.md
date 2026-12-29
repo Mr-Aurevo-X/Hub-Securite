@@ -2,7 +2,7 @@
 
 PC Command | Security ships through the GitHub Releases of this repository:
 
-**https://github.com/Mr-Aurevo-X/Hub-Securite/releases**
+**https://github.com/MrAurevo/Hub-Securite/releases**
 
 Each release carries:
 

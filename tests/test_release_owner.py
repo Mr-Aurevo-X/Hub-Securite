@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 import hub_update  # noqa: E402
 
 PAGE = "https://github.com/MrAurevo/Hub-Securite/releases/tag/v99.0.0"
-ASKED = "https://api.github.com/repos/Mr-Aurevo-X/Hub-Securite/releases/latest"
+ASKED = "https://api.github.com/repos/MrAurevo/Hub-Securite/releases/latest"
 MOVED = "https://api.github.com/repositories/123456/releases/latest"
 
 
@@ -72,7 +72,7 @@ class ReleaseOwnerTests(unittest.TestCase):
         github = MovedRepository()
         opener = urllib.request.build_opener(github)
         with mock.patch.object(urllib.request, "urlopen", opener.open):
-            release = hub_update._api_latest_release("Mr-Aurevo-X/Hub-Securite")
+            release = hub_update._api_latest_release("MrAurevo/Hub-Securite")
         self.assertEqual(github.asked, [ASKED, MOVED])
         self.assertEqual(release["tag_name"], "v99.0.0")
         self.assertTrue(self.opened(release["html_url"]))

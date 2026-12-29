@@ -5,7 +5,7 @@ Copyright (C) 2026 Mr-Aurevo
 
 PC Command | Security is free software under the GNU General Public License, version 3 or any later version (GPL-3.0-or-later). It is provided "as is", without warranty of any kind.
 
-Source code: https://github.com/Mr-Aurevo-X/Hub-Securite
+Source code: https://github.com/MrAurevo/Hub-Securite
 Official releases: GitHub Releases of that repository (hosted by GitHub, Microsoft).
 Releases published before 2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
 

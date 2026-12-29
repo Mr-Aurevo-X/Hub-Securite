@@ -95,7 +95,7 @@ VSVersionInfo(
   ffi=FixedFileInfo(filevers=($n), prodvers=($n), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable('040904B0', [
-      StringStruct('Comments', 'Source: https://github.com/Mr-Aurevo-X/Hub-Securite'),
+      StringStruct('Comments', 'Source: https://github.com/MrAurevo/Hub-Securite'),
       StringStruct('CompanyName', 'Mr-Aurevo'),
       StringStruct('FileDescription', 'PC Command | Security'),
       StringStruct('FileVersion', '$Version'),
