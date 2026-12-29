@@ -1,5 +1,11 @@
 # Changelog — PC Command | Security
 
+## 2.1.7
+
+- About shows the current name, "PC Command | Security", and the project's new address, github.com/MrAurevo/Hub-Securite.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.6
 
 - Security: taking ownership of a folder now also asks for a Yes in a Windows message box.
